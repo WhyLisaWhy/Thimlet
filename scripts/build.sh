@@ -1,0 +1,56 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+arch="${ARCH:-$(uname -m)}"
+case "$arch" in arm64|x86_64) ;; *) echo "ARCH must be arm64 or x86_64" >&2; exit 1 ;; esac
+version=$(tr -d '\n' < VERSION)
+output="${1:-$root/dist/PersonalBoost-$version-$arch.zip}"
+output=$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$output")
+if [[ -e "$output" || -L "$output" || -e "$output.sha256" || -L "$output.sha256" ]]; then
+  echo "Refusing to replace an existing output or checksum: $output" >&2
+  exit 1
+fi
+identity="${SIGN_IDENTITY:--}"
+if [[ -n "${NOTARY_PROFILE:-}" && "$identity" == - ]]; then
+  echo "Notarization requires an explicitly supplied signing identity" >&2
+  exit 1
+fi
+stage=$(mktemp -d /private/tmp/PersonalBoost-build.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+python3 scripts/export_source.py --source "$root" --output "$stage/source"
+cd "$stage/source"
+export CLANG_MODULE_CACHE_PATH="$stage/module-cache"
+export SWIFTPM_MODULECACHE_OVERRIDE="$CLANG_MODULE_CACHE_PATH"
+mkdir -p "$CLANG_MODULE_CACHE_PATH"
+swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$stage/cache" --arch "$arch" -c release -j 4
+executable="$(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$stage/cache" --arch "$arch" -c release --show-bin-path)/PersonalBoost"
+cat > "$stage/catalog.swift" <<'SWIFT'
+import Foundation
+@main struct Catalog {
+    static func main() throws {
+        let records = ServiceAction.allCases.map { ["id": $0.rawValue, "title": $0.title] }
+        let data = try JSONSerialization.data(withJSONObject: records, options: [.sortedKeys])
+        print(String(decoding: data, as: UTF8.self))
+    }
+}
+SWIFT
+swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/PersonalBoostCore/ServiceCatalog.swift "$stage/catalog.swift" -o "$stage/catalog"
+"$stage/catalog" > "$stage/catalog.json"
+staged_app="$stage/PersonalBoost.app"
+mkdir -p "$staged_app/Contents/Resources"
+swift -module-cache-path "$CLANG_MODULE_CACHE_PATH" scripts/MakeIcon.swift "$stage/AppIcon.iconset"
+iconutil -c icns "$stage/AppIcon.iconset" -o "$staged_app/Contents/Resources/AppIcon.icns"
+python3 scripts/make_bundle.py --executable "$executable" --catalog "$stage/catalog.json" --output "$staged_app"
+python3 scripts/sign_bundle.py "$staged_app" --identity "$identity"
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  ditto -c -k --keepParent "$staged_app" "$stage/notary.zip"
+  xcrun notarytool submit "$stage/notary.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$staged_app"
+  xcrun stapler validate "$staged_app"
+fi
+checks=(--arch "$arch")
+if [[ "$arch" != "$(uname -m)" ]]; then checks+=(--structural); fi
+python3 Tests/check_bundle.py "$staged_app" "${checks[@]}"
+python3 scripts/deliver_bundle.py --app "$staged_app" --output "$output"
+if [[ "$output" == *.zip ]]; then python3 scripts/check_archive.py "$output" --arch "$arch"; fi

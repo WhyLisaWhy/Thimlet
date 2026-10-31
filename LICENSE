@@ -1,0 +1,81 @@
+PersonalBoost Source-Available License 1.0
+Copyright (c) 2026 WhyLisaWhy and contributors
+
+This is a custom source-available license. It is not an OSI-approved open-source
+license. The prohibition on selling covered software is intentional.
+
+1. Covered Software
+
+"Software" means the PersonalBoost source code, binaries, documentation, and
+other project material to which this license is applied. "Covered Software"
+includes the Software, copies of it, and modifications or derivative works of
+it, including covered portions incorporated into another product. Separately
+identified third-party material remains subject to its own license.
+
+2. Permission
+
+Subject to all conditions below, each copyright holder grants you a worldwide,
+non-exclusive, royalty-free license to use, reproduce, study, build, modify,
+and distribute the Covered Software. Personal use and internal use at work,
+within businesses, and within other organizations are permitted. You may use
+the Software in performing paid work and in operating your business.
+
+3. No sale of Covered Software
+
+You may distribute Covered Software only without charge. You may not sell,
+rent, lease, sublicense for a fee, or require payment or other compensation
+in exchange for receiving, accessing, or using Covered Software. This includes
+original or modified versions, source or binaries, paid downloads, app-store
+sales, subscriptions granting access to Covered Software, and distribution
+inside a paid bundle, product, or service. Renaming, rebranding, repackaging,
+or incorporating covered portions elsewhere does not remove this condition.
+
+Voluntary donations are permitted only if receiving and using Covered Software
+is not conditional on payment. You may charge for independent installation,
+training, or support services only if the recipient can receive and use the
+Covered Software without purchasing those services. Calling a required software
+payment a donation, support fee, or installation fee does not make it permitted.
+
+4. Redistribution and modifications
+
+Every distributed source or binary copy must include this license and the
+applicable copyright notices. Clearly identify modifications and their author
+and date; do not imply endorsement by the original authors. Distribute all
+covered portions and modifications under this same license, with these same
+permissions and restrictions. You may not relicense covered portions to permit
+their sale, remove these restrictions, or impose additional restrictions that
+prevent recipients from exercising the permissions granted here. Each recipient
+receives permission directly from the applicable copyright holders under this
+license. This license does not require you to publish private modifications
+or to provide source when distributing a binary.
+
+5. Your work and independent material
+
+Your files, documents, business activity, and other work products do not become
+Covered Software merely because you create or process them using PersonalBoost.
+You may sell your own work products and unrelated software. This exception does
+not cover copies or derivative portions of the Covered Software embedded in a
+work product. Independently created code that does not contain or derive from
+Covered Software is outside this license.
+
+6. Reserved rights and termination
+
+No trademark rights or endorsement are granted. Rights not expressly granted
+are reserved. The permissions granted here continue while you comply with this
+license; they terminate automatically upon a violation. If you remedy your
+first violation within 30 days after discovering it, your permissions are
+reinstated unless the copyright holder has expressly and finally terminated
+them. Otherwise reinstatement requires the applicable copyright holder's
+permission. Termination of your rights does not terminate the rights of other
+recipients who remain in compliance. Nothing here limits rights you have under
+applicable law that do not require a license.
+
+7. No warranty; limitation of liability
+
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE COVERED SOFTWARE IS PROVIDED
+"AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE,
+ARISING FROM, OUT OF, OR IN CONNECTION WITH THE COVERED SOFTWARE OR ITS USE OR
+OTHER DEALINGS IN IT.

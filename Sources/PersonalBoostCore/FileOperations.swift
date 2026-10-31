@@ -1,0 +1,472 @@
+import Foundation
+import CryptoKit
+import Darwin
+
+public struct FileFailure: CustomStringConvertible, Sendable {
+    public let url: URL
+    public let message: String
+    public init(url: URL, message: String) { self.url = url; self.message = message }
+    public var description: String { "\(url.path): \(message)" }
+}
+
+public struct BatchOutcome: Sendable {
+    public var completed: [URL] = []
+    public var failures: [FileFailure] = []
+    public init(completed: [URL] = [], failures: [FileFailure] = []) { self.completed = completed; self.failures = failures }
+}
+
+public struct ComparisonOutcome: Sendable {
+    /// Includes singletons, so a distinct file is never silently omitted.
+    public var groups: [[URL]]
+    public var failures: [FileFailure]
+    public init(groups: [[URL]], failures: [FileFailure]) { self.groups = groups; self.failures = failures }
+}
+
+public enum HashAlgorithm: String, CaseIterable, Sendable { case md5, sha1, sha256, sha384, sha512, crc32 }
+
+private struct FileOperationError: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}
+
+/// Selected-item operations. No operation silently replaces an existing destination.
+public enum FileOperations {
+    private static let manager = FileManager.default
+    private static let chunkSize = 256 * 1024
+
+    public static func createFile(named name: String, in directory: URL) throws -> URL {
+        try validateLeaf(name)
+        try requireDirectory(directory)
+        let destination = directory.appendingPathComponent(name)
+        let descriptor = open(destination.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o666))
+        guard descriptor >= 0 else { throw posixError("Create file") }
+        guard close(descriptor) == 0 else { throw posixError("Close new file") }
+        return destination
+    }
+
+    public static func createFolder(named name: String, in directory: URL) throws -> URL {
+        try validateLeaf(name)
+        try requireDirectory(directory)
+        let destination = directory.appendingPathComponent(name, isDirectory: true)
+        guard mkdir(destination.path, mode_t(0o777)) == 0 else { throw posixError("Create folder") }
+        return destination
+    }
+
+    public static func copy(_ sources: [URL], to directory: URL) -> BatchOutcome {
+        transfer(sources, to: directory, moving: false)
+    }
+
+    public static func move(_ sources: [URL], to directory: URL) -> BatchOutcome {
+        transfer(sources, to: directory, moving: true)
+    }
+
+    public static func makeSymlinks(_ sources: [URL], in directory: URL) -> BatchOutcome {
+        batch(sources) { source in
+            try requireDirectory(directory)
+            _ = try metadata(source)
+            let destination = directory.appendingPathComponent(source.lastPathComponent)
+            guard symlink(source.standardizedFileURL.path, destination.path) == 0 else { throw posixError("Create symlink") }
+            return destination
+        }
+    }
+
+    public static func checksum(of url: URL, using algorithm: HashAlgorithm) throws -> String {
+        switch algorithm {
+        case .md5: return try digest(Insecure.MD5.self, url)
+        case .sha1: return try digest(Insecure.SHA1.self, url)
+        case .sha256: return try digest(SHA256.self, url)
+        case .sha384: return try digest(SHA384.self, url)
+        case .sha512: return try digest(SHA512.self, url)
+        case .crc32:
+            var crc: UInt32 = 0xffffffff
+            try readChunks(url) { data in
+                for byte in data {
+                    crc ^= UInt32(byte)
+                    for _ in 0..<8 { crc = (crc >> 1) ^ (0xedb88320 & (0 &- (crc & 1))) }
+                }
+            }
+            return String(format: "%08x", crc ^ 0xffffffff)
+        }
+    }
+
+    public static func areIdentical(_ urls: [URL]) throws -> Bool {
+        guard urls.count >= 2 else { throw FileOperationError(message: "Select at least two regular files to compare.") }
+        // Validate every input even when an earlier comparison already differs.
+        for url in urls { let descriptor = try openRegular(url); close(descriptor) }
+        for url in urls.dropFirst() { if try !equalFiles(urls[0], url) { return false } }
+        return true
+    }
+
+    public static func identicalGroups(in urls: [URL]) -> ComparisonOutcome {
+        do { return try identicalGroups(in: urls, checkCancellation: {}) }
+        catch { return ComparisonOutcome(groups: [], failures: urls.map { failure($0, error) }) }
+    }
+
+    /// The cancellation callback should throw CancellationError to stop without a partial report.
+    public static func identicalGroups(in urls: [URL], checkCancellation: () throws -> Void) throws -> ComparisonOutcome {
+        try checkCancellation()
+        var result = ComparisonOutcome(groups: [], failures: [])
+        var digests: [String: [Int]] = [:]
+        for url in urls {
+            try checkCancellation()
+            do {
+                let hash = try digest(SHA256.self, url, checkCancellation: checkCancellation)
+                var matchingGroup: Int?
+                for index in digests[hash, default: []] {
+                    if try equalFiles(result.groups[index][0], url, checkCancellation: checkCancellation) { matchingGroup = index; break }
+                }
+                if let index = matchingGroup { result.groups[index].append(url) }
+                else {
+                    digests[hash, default: []].append(result.groups.count)
+                    result.groups.append([url])
+                }
+            } catch is CancellationError { throw CancellationError() }
+            catch { result.failures.append(failure(url, error)) }
+        }
+        try checkCancellation()
+        return result
+    }
+
+    public static func folderTree(at root: URL) throws -> String {
+        try requireDirectory(root, allowSymlink: false)
+        var lines = [root.lastPathComponent + "/"]
+        var visited = Set<String>()
+        func walk(_ directory: URL, _ depth: Int) throws {
+            let info = try metadata(directory)
+            let identity = "\(info.st_dev):\(info.st_ino)"
+            guard visited.insert(identity).inserted else { return }
+            for child in try children(directory) {
+                let info = try metadata(child)
+                let prefix = String(repeating: "    ", count: depth)
+                if isSymlink(info) {
+                    lines.append(prefix + child.lastPathComponent + " -> " + (try manager.destinationOfSymbolicLink(atPath: child.path)))
+                } else if isDirectory(info) {
+                    lines.append(prefix + child.lastPathComponent + "/")
+                    try walk(child, depth + 1)
+                } else { lines.append(prefix + child.lastPathComponent) }
+            }
+        }
+        try walk(root, 1)
+        return lines.joined(separator: "\n")
+    }
+
+    /// Moves nested files, symbolic links and intact packages to the selected root. Empty
+    /// folders are deliberately retained. Conflicting items remain at their source.
+    public static func flatten(_ roots: [URL]) -> BatchOutcome {
+        var result = BatchOutcome()
+        let overlaps = overlappingSelections(roots)
+        for (index, root) in roots.enumerated() {
+            do {
+                guard !overlaps.contains(index) else { throw FileOperationError(message: "Overlapping selected folders are not flattened together.") }
+                try requireDirectory(root, allowSymlink: false)
+                guard try !isPackage(root) else { throw FileOperationError(message: "Select an ordinary folder, not an app or document package.") }
+                var nestedFiles: [URL] = []
+                func collect(_ directory: URL, nested: Bool) throws {
+                    for child in try children(directory) {
+                        let info = try metadata(child)
+                        let package = try isDirectory(info) && !isSymlink(info) && isPackage(child)
+                        if isDirectory(info) && !isSymlink(info) && !package { try collect(child, nested: true) }
+                        else if nested {
+                            guard isRegular(info) || isSymlink(info) || package else { throw FileOperationError(message: "Special files cannot be flattened: \(child.path)") }
+                            nestedFiles.append(child)
+                        }
+                    }
+                }
+                try collect(root, nested: false)
+                for source in nestedFiles {
+                    do {
+                        let destination = root.appendingPathComponent(source.lastPathComponent)
+                        try moveExclusive(source, destination)
+                        result.completed.append(destination)
+                    } catch { result.failures.append(failure(source, error)) }
+                }
+            } catch { result.failures.append(failure(root, error)) }
+        }
+        return result
+    }
+
+    /// Copies direct contents into an existing destination, keeping all sources.
+    /// Existing subfolders are conflicts, never implicitly merged or overwritten.
+    public static func combine(_ roots: [URL], into directory: URL) -> BatchOutcome {
+        var result = BatchOutcome()
+        let overlaps = overlappingSelections(roots)
+        var inputs: [[URL]] = []
+        for (index, root) in roots.enumerated() {
+            do {
+                guard !overlaps.contains(index) else { throw FileOperationError(message: "Overlapping selected folders cannot be combined together.") }
+                try requireDirectory(root, allowSymlink: false)
+                try requireDirectory(directory)
+                let sourcePath = canonical(root)
+                let targetPath = canonical(directory)
+                guard !contains(sourcePath, targetPath), !contains(targetPath, sourcePath) else {
+                    throw FileOperationError(message: "The destination must be separate from every source folder.")
+                }
+                inputs.append(try children(root))
+            } catch { result.failures.append(failure(root, error)) }
+        }
+        guard result.failures.isEmpty else { return result }
+        for items in inputs {
+            let outcome = copy(items, to: directory)
+            result.completed += outcome.completed
+            result.failures += outcome.failures
+        }
+        return result
+    }
+
+    public static func updateModifiedDate(_ urls: [URL], to date: Date = Date()) -> BatchOutcome {
+        batch(urls) { url in
+            let descriptor = try openItem(url)
+            defer { close(descriptor) }
+            var info = stat()
+            guard fstat(descriptor, &info) == 0 else { throw posixError("Read attributes") }
+            let timestamp = date.timeIntervalSince1970
+            guard timestamp.isFinite, timestamp >= Double(Int.min), timestamp < Double(Int.max) else {
+                throw FileOperationError(message: "The modification date is outside the supported range.")
+            }
+            let seconds = floor(timestamp)
+            var times = [info.st_atimespec, timespec(tv_sec: Int(seconds), tv_nsec: Int((timestamp - seconds) * 1_000_000_000))]
+            guard futimens(descriptor, &times) == 0 else { throw posixError("Update modified date") }
+            return url
+        }
+    }
+
+    /// Adds owner execute permission while preserving all unrelated mode bits.
+    public static func makeExecutable(_ urls: [URL]) -> BatchOutcome {
+        batch(urls) { url in
+            let descriptor = try openRegular(url)
+            defer { close(descriptor) }
+            var info = stat()
+            guard fstat(descriptor, &info) == 0 else { throw posixError("Read permissions") }
+            guard fchmod(descriptor, info.st_mode | mode_t(S_IXUSR)) == 0 else { throw posixError("Make executable") }
+            return url
+        }
+    }
+
+    public static func setLocked(_ urls: [URL], locked: Bool) -> BatchOutcome {
+        batch(urls) { url in
+            let descriptor = try openItem(url)
+            defer { close(descriptor) }
+            var info = stat()
+            guard fstat(descriptor, &info) == 0 else { throw posixError("Read lock flags") }
+            let flags = locked ? info.st_flags | UInt32(UF_IMMUTABLE) : info.st_flags & ~UInt32(UF_IMMUTABLE)
+            guard fchflags(descriptor, flags) == 0 else { throw posixError(locked ? "Lock" : "Unlock") }
+            return url
+        }
+    }
+
+    /// Removes only this attribute from each selected item; no recursive traversal.
+    public static func unquarantine(_ urls: [URL]) -> BatchOutcome {
+        batch(urls) { url in
+            _ = try metadata(url)
+            guard removexattr(url.path, "com.apple.quarantine", XATTR_NOFOLLOW) == 0 || errno == ENOATTR else { throw posixError("Remove quarantine") }
+            return url
+        }
+    }
+
+    public static func extractURLs(from text: String) -> [URL] {
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
+        var seen = Set<String>()
+        return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard let url = match.url, url.scheme != nil, seen.insert(url.absoluteString).inserted else { return nil }
+            return url
+        }
+    }
+
+    public static func symlinkOriginal(of url: URL) throws -> URL {
+        guard isSymlink(try metadata(url)) else { throw FileOperationError(message: "The selected item is not a symbolic link.") }
+        var current = url.standardizedFileURL
+        var seen = Set<String>()
+        for _ in 0..<128 {
+            guard seen.insert(current.path).inserted else { throw FileOperationError(message: "The symbolic link contains a cycle.") }
+            let info = try metadata(current)
+            guard isSymlink(info) else { return current }
+            let destination = try manager.destinationOfSymbolicLink(atPath: current.path)
+            current = (destination.hasPrefix("/") ? URL(fileURLWithPath: destination) : current.deletingLastPathComponent().appendingPathComponent(destination)).standardizedFileURL
+        }
+        throw FileOperationError(message: "The symbolic link chain is too deep.")
+    }
+
+    private static func transfer(_ sources: [URL], to directory: URL, moving: Bool) -> BatchOutcome {
+        let overlaps = overlappingSelections(sources)
+        var result = BatchOutcome()
+        for (index, source) in sources.enumerated() {
+            do {
+                guard !overlaps.contains(index) else { throw FileOperationError(message: "Overlapping source selections cannot be processed together.") }
+                try requireDirectory(directory)
+                let info = try metadata(source)
+                let destination = directory.appendingPathComponent(source.lastPathComponent)
+                guard canonicalEntry(source) != canonicalEntry(destination) else { throw FileOperationError(message: "Source and destination are the same item.") }
+                if isDirectory(info) && contains(canonical(source), canonical(directory)) {
+                    throw FileOperationError(message: "A folder cannot be copied or moved inside itself.")
+                }
+                if moving { try moveExclusive(source, destination) }
+                else { try copyExclusive(source, destination) }
+                result.completed.append(destination)
+            } catch { result.failures.append(failure(source, error)) }
+        }
+        return result
+    }
+
+    private static func copyExclusive(_ source: URL, _ destination: URL) throws {
+        var existing = stat()
+        if lstat(destination.path, &existing) == 0 { throw FileOperationError(message: "The destination already exists; it was not changed.") }
+        guard errno == ENOENT else { throw posixError("Check destination") }
+        // COPYFILE_EXCL alone still permits merging an existing directory. Build
+        // in a newly reserved private container, then atomically publish the whole
+        // item with RENAME_EXCL, which also closes the concurrent-creation race.
+        let container = destination.deletingLastPathComponent().appendingPathComponent(".PersonalBoost-copy-\(UUID().uuidString)", isDirectory: true)
+        guard mkdir(container.path, mode_t(0o700)) == 0 else { throw posixError("Reserve copy staging folder") }
+        defer { try? manager.removeItem(at: container) }
+        let staged = container.appendingPathComponent("item")
+        let flags = copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_EXCL | COPYFILE_NOFOLLOW)
+        guard copyfile(source.path, staged.path, nil, flags) == 0 else {
+            throw posixError("Copy (source preserved; any incomplete staging copy is at \(container.path))")
+        }
+        guard renamex_np(staged.path, destination.path, UInt32(RENAME_EXCL)) == 0 else { throw posixError("Publish copy without replacing existing items") }
+    }
+
+    private static func moveExclusive(_ source: URL, _ destination: URL) throws {
+        guard renamex_np(source.path, destination.path, UInt32(RENAME_EXCL)) == 0 else {
+            if errno == EXDEV { throw FileOperationError(message: "Moving across volumes is not supported safely. Copy the item, verify it, then remove the original manually.") }
+            throw posixError("Move")
+        }
+    }
+
+    private static func overlappingSelections(_ urls: [URL]) -> Set<Int> {
+        var rejected = Set<Int>()
+        for i in urls.indices {
+            for j in urls.indices where j > i {
+                let a = canonicalEntry(urls[i]), b = canonicalEntry(urls[j])
+                if a == b || ((try? metadata(urls[i])).map(isDirectory) == true && contains(a, b)) || ((try? metadata(urls[j])).map(isDirectory) == true && contains(b, a)) {
+                    rejected.insert(i); rejected.insert(j)
+                }
+            }
+        }
+        return rejected
+    }
+
+    private static func validateLeaf(_ name: String) throws {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              name != ".", name != "..", !name.contains("/"), !name.contains(":"), !name.contains("\0") else {
+            throw FileOperationError(message: "Enter one file or folder name without path separators, a colon, or traversal components.")
+        }
+    }
+
+    private static func metadata(_ url: URL) throws -> stat {
+        guard url.isFileURL else { throw FileOperationError(message: "Only local file URLs are supported.") }
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { throw posixError("Read item") }
+        return info
+    }
+    private static func requireDirectory(_ url: URL, allowSymlink: Bool = true) throws {
+        let info = try metadata(url)
+        if allowSymlink, isSymlink(info) {
+            var target = stat()
+            guard stat(url.path, &target) == 0, isDirectory(target) else { throw FileOperationError(message: "The destination is not an accessible folder.") }
+        } else {
+            guard isDirectory(info) else { throw FileOperationError(message: "Select a real folder.") }
+        }
+    }
+    private static func isDirectory(_ info: stat) -> Bool { info.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) }
+    private static func isPackage(_ url: URL) throws -> Bool {
+        // Recognize common package formats even without Launch Services registration
+        // (for example, on a fresh Mac without the creating application).
+        let known = ["app", "bundle", "framework", "plugin", "kext", "rtfd", "pages", "numbers", "key", "photoslibrary", "photolibrary", "xcodeproj", "xcworkspace", "playground"]
+        return try known.contains(url.pathExtension.lowercased()) || url.resourceValues(forKeys: [.isPackageKey]).isPackage == true
+    }
+    private static func isSymlink(_ info: stat) -> Bool { info.st_mode & mode_t(S_IFMT) == mode_t(S_IFLNK) }
+    private static func isRegular(_ info: stat) -> Bool { info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) }
+    private static func canonical(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
+    private static func canonicalEntry(_ url: URL) -> String {
+        url.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath().appendingPathComponent(url.lastPathComponent).path
+    }
+    private static func contains(_ ancestor: String, _ candidate: String) -> Bool {
+        ancestor == candidate || candidate.hasPrefix(ancestor == "/" ? "/" : ancestor + "/")
+    }
+    private static func children(_ directory: URL) throws -> [URL] {
+        // Preserve the selected parent's URL spelling in success/failure reports.
+        // Foundation's URL enumerator can substitute /private/var for /var.
+        try manager.contentsOfDirectory(atPath: directory.path).sorted().map { directory.appendingPathComponent($0) }
+    }
+    private static func batch(_ urls: [URL], operation: (URL) throws -> URL) -> BatchOutcome {
+        var outcome = BatchOutcome()
+        for url in urls {
+            do { outcome.completed.append(try operation(url)) }
+            catch { outcome.failures.append(failure(url, error)) }
+        }
+        return outcome
+    }
+    private static func failure(_ url: URL, _ error: Error) -> FileFailure { FileFailure(url: url, message: error.localizedDescription) }
+    private static func posixError(_ operation: String) -> Error {
+        let code = errno
+        return FileOperationError(message: "\(operation): \(String(cString: strerror(code))) (\(code)).")
+    }
+    private static func openItem(_ url: URL) throws -> Int32 {
+        _ = try metadata(url)
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard descriptor >= 0 else { throw posixError("Open selected item") }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0 else { close(descriptor); throw posixError("Read opened item") }
+        guard isRegular(info) || isDirectory(info) else { close(descriptor); throw FileOperationError(message: "Only regular files and real folders are supported for this operation.") }
+        return descriptor
+    }
+    private static func openRegular(_ url: URL) throws -> Int32 {
+        let descriptor = try openItem(url)
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, isRegular(info) else {
+            close(descriptor)
+            throw FileOperationError(message: "Select a regular file; folders and symbolic links are not read.")
+        }
+        return descriptor
+    }
+    private static func unchanged(_ before: stat, _ descriptor: Int32) throws {
+        var after = stat()
+        guard fstat(descriptor, &after) == 0 else { throw posixError("Recheck file") }
+        guard before.st_size == after.st_size,
+              before.st_mtimespec.tv_sec == after.st_mtimespec.tv_sec, before.st_mtimespec.tv_nsec == after.st_mtimespec.tv_nsec,
+              before.st_ctimespec.tv_sec == after.st_ctimespec.tv_sec, before.st_ctimespec.tv_nsec == after.st_ctimespec.tv_nsec else {
+            throw FileOperationError(message: "The file changed while it was being read. Try again when it is no longer being edited.")
+        }
+    }
+    private static func readChunks(_ url: URL, checkCancellation: () throws -> Void = {}, consume: (Data) throws -> Void) throws {
+        let descriptor = try openRegular(url)
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var before = stat()
+        guard fstat(descriptor, &before) == 0 else { throw posixError("Read file attributes") }
+        while true {
+            try checkCancellation()
+            guard let data = try handle.read(upToCount: chunkSize), !data.isEmpty else { break }
+            try consume(data)
+        }
+        try unchanged(before, descriptor)
+    }
+    private static func digest<H: HashFunction>(_ type: H.Type, _ url: URL, checkCancellation: () throws -> Void = {}) throws -> String {
+        var hasher = H()
+        try readChunks(url, checkCancellation: checkCancellation) { hasher.update(data: $0) }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+    private static func equalFiles(_ a: URL, _ b: URL, checkCancellation: () throws -> Void = {}) throws -> Bool {
+        let aDescriptor = try openRegular(a)
+        let aHandle = FileHandle(fileDescriptor: aDescriptor, closeOnDealloc: true)
+        defer { try? aHandle.close() }
+        let bDescriptor = try openRegular(b)
+        let bHandle = FileHandle(fileDescriptor: bDescriptor, closeOnDealloc: true)
+        defer { try? bHandle.close() }
+        var aInfo = stat(), bInfo = stat()
+        guard fstat(aDescriptor, &aInfo) == 0, fstat(bDescriptor, &bInfo) == 0 else { throw posixError("Read comparison attributes") }
+        var same = aInfo.st_size == bInfo.st_size
+        if same {
+            while true {
+                try checkCancellation()
+                let left = try aHandle.read(upToCount: chunkSize) ?? Data()
+                let right = try bHandle.read(upToCount: chunkSize) ?? Data()
+                if left != right { same = false; break }
+                if left.isEmpty { break }
+            }
+        }
+        try unchanged(aInfo, aDescriptor)
+        try unchanged(bInfo, bDescriptor)
+        return same
+    }
+}
