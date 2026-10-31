@@ -409,9 +409,13 @@ private final class FileOperationsChecks {
     func testEmbeddedNulPathCannotMutatePrefixFile() throws {
         let input = try file("item")
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: input.path)
-        let invalid = URL(fileURLWithPath: input.path + "\0ignored")
-        try checkEqual(FileOperations.makeExecutable([invalid]).failures.count, 1)
-        try checkEqual((try FileManager.default.attributesOfItem(atPath: input.path)[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        let invalidPaths = [URL(fileURLWithPath: input.path + "\0ignored"), URL(string: input.absoluteString + "%00ignored")!]
+        for invalid in invalidPaths {
+            let result = FileOperations.makeExecutable([invalid])
+            try checkEqual(result.failures.count, 1)
+            try checkTrue(result.completed.isEmpty)
+            try checkEqual((try FileManager.default.attributesOfItem(atPath: input.path)[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        }
     }
     func testFlattenPreservesNestedPackages() throws {
         let root = try directory("root")

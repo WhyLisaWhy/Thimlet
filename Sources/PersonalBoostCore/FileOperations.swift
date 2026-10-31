@@ -354,6 +354,11 @@ public enum FileOperations {
 
     private static func metadata(_ url: URL) throws -> stat {
         guard url.isFileURL else { throw FileOperationError(message: "Only local file URLs are supported.") }
+        // POSIX paths are NUL-terminated. Older Foundation versions can preserve
+        // an embedded NUL, so reject it before any C-string filesystem call.
+        guard !url.path.contains("\0"), !url.absoluteString.contains("%00") else {
+            throw FileOperationError(message: "File paths cannot contain a NUL character.")
+        }
         var info = stat()
         guard lstat(url.path, &info) == 0 else { throw posixError("Read item") }
         return info

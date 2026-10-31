@@ -4,6 +4,7 @@
 
 First source-available prerelease preparation; no stable release is implied.
 
+- Explicitly reject embedded NUL paths before filesystem calls on older macOS.
 - Preserve nested app/document packages during Flatten; reject package roots.
 - Preflight every Combine source and destination before copying any contents.
 - Cancel obsolete comparison workers during streaming reads and byte comparison.
