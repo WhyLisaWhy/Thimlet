@@ -96,10 +96,10 @@ prerelease downloads. This document and tooling do not authorize a visibility
 change. Creating a new release after such a change requires a deliberate public
 release procedure; the private helper intentionally refuses public repositories.
 
-## Thimlet 1.2 and later
+## Thimlet releases
 
 The visible app/archive name is now Thimlet. The 1.1 release remains named
-PersonalBoost. Follow [signed updater preparation](updating.md) for 1.2+ releases;
+PersonalBoost. Follow [signed updater preparation](updating.md) for Thimlet releases;
 ZIP checksums alone do not authenticate automatic updates. The updater requires
 its own Ed25519 key in addition to any Apple signing identity.
 
