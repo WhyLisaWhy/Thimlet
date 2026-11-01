@@ -24,12 +24,13 @@ app rebuild. There is no separate hosting service or paid subscription.
 ## Repository name
 
 The repository is now `WhyLisaWhy/Thimlet`. New builds use its URLs from
-`updates/config.json`. The existing 1.2.0 installers and signed feeds retain the
+`updates/config.json`. The existing 1.2.0 installers retain the
 former `WhyLisaWhy/PersonalBoost` URLs; both old and new feed URLs were checked
 after the rename and serve the same signed files. GitHub preserves
 [redirects after a repository rename](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 Do not reuse the old repository name: doing so would remove those redirects.
-Existing installers and signed XML are preserved unchanged.
+The 1.2.0 installers are preserved unchanged. New 1.2.1 installers and the
+current signed feeds use the Thimlet repository URLs.
 
 ## Preparing a release locally
 
@@ -63,7 +64,7 @@ Existing installers and signed XML are preserved unchanged.
 5. Verify actual feed and asset downloads, then test updating an older disposable
    installation. Repository visibility changes require their own explicit decision.
 
-The checked-in feeds advertise the Thimlet 1.2.0 prerelease. Its ZIPs and checksums
+The checked-in feeds advertise the Thimlet 1.2.1 GPLv3 prerelease. Its ZIPs and checksums
 were uploaded and downloaded back for verification before these feeds were
 published. Both feeds are signed with the existing update key; editing the XML
 without re-signing would invalidate its signature. The repository and downloads

@@ -4,15 +4,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Thimlet</title>
         <item>
-            <title>1.2.0</title>
-            <pubDate>Sun, 01 Nov 2026 15:56:34 -0500</pubDate>
-            <sparkle:version>1.2.0</sparkle:version>
-            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <title>1.2.1</title>
+            <pubDate>Sun, 01 Nov 2026 16:33:42 -0500</pubDate>
+            <sparkle:version>1.2.1</sparkle:version>
+            <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/WhyLisaWhy/PersonalBoost/releases/download/v1.2.0/Thimlet-1.2.0-x86_64.zip" length="2237240" type="application/octet-stream" sparkle:edSignature="Fpd7G5rHRVdr6S+gQn4WTTrAJ59jJnAyXlrlePtEEgiFWZs2/LLvTVibJDZqPhvo+ExrI4TiJLm5cVtY7wT4Bw=="></enclosure>
+            <enclosure url="https://github.com/WhyLisaWhy/Thimlet/releases/download/v1.2.1/Thimlet-1.2.1-x86_64.zip" length="2248061" type="application/octet-stream" sparkle:edSignature="+9JwCxyYFlHjp5M0uBej5Fhw1bWSIqQ1AsKGWDkppaDYld0EAob4jF3oylN0fcLx6S8YSM9sm5TVdvUxxKjZCg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: TvNdFhsy8AQ5FTy2DgWt1fcFdom2Vp3uqPXLvkNNqhNYJ2yLe31+UOFM/s79z3RmMiVlxOko7958JMBD3KQMCg==
-length: 1057
+edSignature: /zHPJAqAThY00YJ0dU3B1eZYRPkg3sLXcY+4uuS1bQvnW00Tima3r0UIqmXT4HfZDJ1LPn8qW6VzG2cspGksDQ==
+length: 1051
 -->

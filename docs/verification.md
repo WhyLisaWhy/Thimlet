@@ -88,3 +88,9 @@ Release notes provide the exact Thimlet source commit/archive and Sparkle 2.10.1
 source/build-file links. The Sparkle archive was downloaded and checked, including
 its vendored Ed25519 source and matching upstream notices. The existing manual
 UI/hardware limits and ad-hoc signing/notarization limits above still apply.
+
+The private 1.2.1 installer downloads were verified against their original hashes,
+extracted bundle checks, and signed feed enclosures. Its exact Thimlet source ZIP
+was downloaded and matched all 78 committed files. New feeds were published only
+after those checks. Both repositories remain private; no installed app or saved
+settings were changed.
