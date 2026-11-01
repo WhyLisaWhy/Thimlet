@@ -53,11 +53,12 @@ app rebuild. There is no separate hosting service or paid subscription.
 5. Verify actual feed and asset downloads, then test updating an older disposable
    installation. Repository visibility changes require their own explicit decision.
 
-The checked-in initial feeds are signed and empty: they advertise no unpublished
-build. They can be replaced by prepared signed feeds when a release is authorized.
-Their channel metadata uses Thimlet and is signed with the existing update key.
-Keep these placeholders unchanged until an authorized release is ready; editing
-the XML without re-signing would invalidate its signature.
+The checked-in feeds advertise the Thimlet 1.2.0 prerelease. Its ZIPs and checksums
+were uploaded and downloaded back for verification before these feeds were
+published. Both feeds are signed with the existing update key; editing the XML
+without re-signing would invalidate its signature. The repository and downloads
+remain private, so use authenticated GitHub downloads until a public release is
+explicitly chosen.
 A visibility flip alone exposes whatever feed/release was already prepared; it
 does not create a new release or sign an archive.
 

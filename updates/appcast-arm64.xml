@@ -1,6 +1,19 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
---><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel><title>Thimlet</title><description>Thimlet updates for arm64</description><language>en</language></channel></rss><!-- sparkle-signatures:
-edSignature: CNXSOVSNSCXNj4XK9mI3VCoX7iUeoyiPr8LkKqSqaqMBrmN5FxEPUu+Qb1RSYu6RVgmDC5pgqbK6iU606A3PBw==
-length: 500
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Thimlet</title>
+        <item>
+            <title>1.2.0</title>
+            <pubDate>Sun, 01 Nov 2026 15:56:23 -0500</pubDate>
+            <sparkle:version>1.2.0</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/WhyLisaWhy/PersonalBoost/releases/download/v1.2.0/Thimlet-1.2.0-arm64.zip" length="2212717" type="application/octet-stream" sparkle:edSignature="MVIJzBWooxlC34ejDMNaNsGkg8JfIOIsB3pr+dL79JGMD0n3hQuwluVIXkMrox+sr/lHcWrIY3kDI0egybxqAw=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: Lnso2gzgtVsR6ITTQUb7USenMTtxQENEGvqX2/W352xkCRCQjZ7oI+ZiNf5SA47078Mj0tp1JWtq9/6PPwpLAQ==
+length: 1135
 -->

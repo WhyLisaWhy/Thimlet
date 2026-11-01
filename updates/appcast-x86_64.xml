@@ -1,6 +1,18 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
---><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel><title>Thimlet</title><description>Thimlet updates for x86_64</description><language>en</language></channel></rss><!-- sparkle-signatures:
-edSignature: DG2gfCc9VynSdewtY9uxNclMbkVS+MXkr/HVZKJyRqZkNdUBiag0/L3CiCGghxo2co4VIkg5a6ZrRdJgobN4Ag==
-length: 501
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Thimlet</title>
+        <item>
+            <title>1.2.0</title>
+            <pubDate>Sun, 01 Nov 2026 15:56:34 -0500</pubDate>
+            <sparkle:version>1.2.0</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/WhyLisaWhy/PersonalBoost/releases/download/v1.2.0/Thimlet-1.2.0-x86_64.zip" length="2237240" type="application/octet-stream" sparkle:edSignature="Fpd7G5rHRVdr6S+gQn4WTTrAJ59jJnAyXlrlePtEEgiFWZs2/LLvTVibJDZqPhvo+ExrI4TiJLm5cVtY7wT4Bw=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: TvNdFhsy8AQ5FTy2DgWt1fcFdom2Vp3uqPXLvkNNqhNYJ2yLe31+UOFM/s79z3RmMiVlxOko7958JMBD3KQMCg==
+length: 1057
 -->

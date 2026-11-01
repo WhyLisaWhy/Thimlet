@@ -35,7 +35,7 @@ preview UI. Verify those workflows on your own Mac after granting permissions.
 The release preparation does not install over an existing user app or enable its
 background features.
 
-## Thimlet 1.2.0 local preparation
+## Thimlet 1.2.0
 
 The visible app is renamed Thimlet, with the original bundle/preferences identity
 retained. Sparkle 2.10.1 is the sole third-party runtime dependency.
@@ -53,8 +53,8 @@ retained. Sparkle 2.10.1 is the sole third-party runtime dependency.
 - One fresh independent final review identified the Service lifetime gap; failing
   regressions reproduced it and the full suite passed after the fix.
 - The installed PersonalBoost bundle and saved settings match their original
-  content fingerprints. No installation, release publication or visibility change
-  is part of this local preparation.
+  content fingerprints. Release preparation and verification did not install an
+  upgrade or change repository visibility.
 
 Apple Silicon is built and exercised natively on the local Mac. Intel is cross-built
 and checked structurally; native Intel execution of 1.2.0 is not yet verified.
@@ -65,3 +65,11 @@ preview was also visually inspected in dark appearance across Tweaks, Services,
 Setup, and About & Updates, including scrolling through the full Services list.
 Background features stayed paused; no permissions or system preferences were
 changed. Light appearance and minimum-size window layout were not manually verified.
+
+The private [1.2.0 prerelease](https://github.com/WhyLisaWhy/PersonalBoost/releases/tag/v1.2.0)
+contains both ZIPs and their SHA-256 sidecars. Each uploaded archive was downloaded
+back and rechecked for its checksum, extracted bundle, code signature, and Sparkle
+update signature before the corresponding signed feed was published. The clean
+repository and the archived original history remain private. Online anonymous
+updates remain unavailable while the repository is private; the disposable
+loopback update test above verifies the updater's install/relaunch behavior.
