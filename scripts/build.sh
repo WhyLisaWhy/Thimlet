@@ -5,7 +5,7 @@ root="$PWD"
 arch="${ARCH:-$(uname -m)}"
 case "$arch" in arm64|x86_64) ;; *) echo "ARCH must be arm64 or x86_64" >&2; exit 1 ;; esac
 version=$(tr -d '\n' < VERSION)
-output="${1:-$root/dist/PersonalBoost-$version-$arch.zip}"
+output="${1:-$root/dist/Thimlet-$version-$arch.zip}"
 output=$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$output")
 if [[ -e "$output" || -L "$output" || -e "$output.sha256" || -L "$output.sha256" ]]; then
   echo "Refusing to replace an existing output or checksum: $output" >&2
@@ -23,8 +23,11 @@ cd "$stage/source"
 export CLANG_MODULE_CACHE_PATH="$stage/module-cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$CLANG_MODULE_CACHE_PATH"
 mkdir -p "$CLANG_MODULE_CACHE_PATH"
-swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$stage/cache" --arch "$arch" -c release -j 4
-executable="$(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$stage/cache" --arch "$arch" -c release --show-bin-path)/PersonalBoost"
+# Reuse SwiftPM's checksum-verified download cache; compilation remains isolated.
+package_cache="$root/.cache/swiftpm"
+mkdir -p "$package_cache"
+swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$package_cache" --arch "$arch" -c release -j 4
+executable="$(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$package_cache" --arch "$arch" -c release --show-bin-path)/PersonalBoost"
 cat > "$stage/catalog.swift" <<'SWIFT'
 import Foundation
 @main struct Catalog {
@@ -37,11 +40,13 @@ import Foundation
 SWIFT
 swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/PersonalBoostCore/ServiceCatalog.swift "$stage/catalog.swift" -o "$stage/catalog"
 "$stage/catalog" > "$stage/catalog.json"
-staged_app="$stage/PersonalBoost.app"
+staged_app="$stage/Thimlet.app"
 mkdir -p "$staged_app/Contents/Resources"
-swift -module-cache-path "$CLANG_MODULE_CACHE_PATH" scripts/MakeIcon.swift "$stage/AppIcon.iconset"
+swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/PersonalBoost/Brand.swift scripts/MakeIcon.swift -o "$stage/make-icon"
+"$stage/make-icon" "$stage/AppIcon.iconset"
 iconutil -c icns "$stage/AppIcon.iconset" -o "$staged_app/Contents/Resources/AppIcon.icns"
-python3 scripts/make_bundle.py --executable "$executable" --catalog "$stage/catalog.json" --output "$staged_app"
+framework=$(python3 scripts/locate_sparkle.py "$stage/build")
+python3 scripts/make_bundle.py --executable "$executable" --catalog "$stage/catalog.json" --output "$staged_app" --arch "$arch" --framework "$framework"
 python3 scripts/sign_bundle.py "$staged_app" --identity "$identity"
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   ditto -c -k --keepParent "$staged_app" "$stage/notary.zip"

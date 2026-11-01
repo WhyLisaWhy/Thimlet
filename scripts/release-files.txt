@@ -12,6 +12,7 @@ README.md
 SECURITY.md
 Sources/PersonalBoost/AppController.swift
 Sources/PersonalBoost/BackgroundRuntime.swift
+Sources/PersonalBoost/Brand.swift
 Sources/PersonalBoost/ComparisonWindow.swift
 Sources/PersonalBoost/FinderBridge.swift
 Sources/PersonalBoost/ScreenshotMarkupController.swift
@@ -60,3 +61,18 @@ scripts/test-screenshots.sh
 scripts/test-services.sh
 scripts/test-ui.sh
 scripts/test.sh
+Sources/PersonalBoost/UpdateController.swift
+assets/branding/Thimlet-icon.png
+docs/Sparkle-LICENSE.txt
+updates/config.json
+scripts/bundle_paths.py
+scripts/locate_sparkle.py
+scripts/prepare-sparkle.sh
+scripts/test-updates.sh
+Tests/UpdateFixture.swift
+Tests/UpdateIntegrationChecks.py
+scripts/prepare_updates.py
+docs/updating.md
+updates/appcast-arm64.xml
+updates/appcast-x86_64.xml
+docs/branding.md

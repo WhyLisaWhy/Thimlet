@@ -47,7 +47,18 @@ func runServiceAdapterChecks() async throws {
     var provider: ServicesProvider!
     var reportedCounts: [Int] = []
     var errorCounts: [Int] = []
-    provider = ServicesProvider(finder: FinderBridge(), preferences: SystemPreferences(), report: { reports.append($0); reportedCounts.append(provider.pendingJobCount) }, clipboard: board, errorPresenter: { reportedErrors.append(($0, $1)); errorCounts.append(provider.pendingJobCount) })
+    var errorBusyStates: [Bool] = []
+    var lifecycleFailures: [String] = []
+    var acceptsActions = true
+    provider = ServicesProvider(finder: FinderBridge(), preferences: SystemPreferences(), report: { reports.append($0); reportedCounts.append(provider.pendingJobCount) }, clipboard: board, errorPresenter: { reportedErrors.append(($0, $1)); errorCounts.append(provider.pendingJobCount); errorBusyStates.append(provider.hasActiveWork) }, acceptsNewActions: { acceptsActions })
+    board.clearContents(); board.setString("preserve during update", forType: .string)
+    acceptsActions = false
+    do {
+        try provider.run(action: .copyFilename, urls: [file])
+        throw AdapterCheckFailure(description: "A new Service started during update installation")
+    } catch is AppFailure { }
+    try expect(board.string(forType: .string) == "preserve during update" && !provider.hasActiveWork, "Blocked Service changed the clipboard or queued work")
+    acceptsActions = true
     func waitForJobs() async throws {
         let deadline = Date().addingTimeInterval(15)
         while provider.pendingJobCount > 0 {
@@ -109,6 +120,7 @@ func runServiceAdapterChecks() async throws {
     try provider.run(action: .copyFileContents, urls: [directory])
     try await waitForJobs()
     try expect(errorCounts.last == 0, "Error callback observed stale pending count")
+    if errorBusyStates.last != true { lifecycleFailures.append("Queued completion became idle before its error presenter returned") }
     try expect(reportedErrors.count == 1 && reportedErrors[0].1.contains("regular files"), "Directory text-read failure was not presented asynchronously")
     try expect(board.string(forType: .string) == "untouched", "Failed content read changed the clipboard")
     let oversized = directory.appendingPathComponent("too-large.txt")
@@ -163,11 +175,43 @@ func runServiceAdapterChecks() async throws {
     try expect(detected.failures.count == 1, "QR scan did not report unsupported input")
     board.clearContents()
     try provider.run(action: .scanQRCode, urls: qrFiles)
+    if !provider.hasActiveWork { lifecycleFailures.append("QR scan vanished from the update restart gate while still running") }
     for _ in 0..<500 {
         if board.string(forType: .string) == payloads.joined(separator: "\n") { break }
         try await Task.sleep(nanoseconds: 20_000_000)
     }
     try expect(board.string(forType: .string) == payloads.joined(separator: "\n"), "Scan QR Code service did not copy all detected payloads")
+    try expect(!provider.hasActiveWork && reportedCounts.last == 0, "QR completion left stale active work")
+
+    // Isolate the external Shortcuts command: the controlled listing blocks on
+    // real thread synchronization, then exercises its real error/completion path.
+    let entered = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
+    var shortcutFinished = false
+    var shortcutBusyAtCompletion = false
+    var shortcutProvider: ServicesProvider!
+    shortcutProvider = ServicesProvider(finder: FinderBridge(), preferences: SystemPreferences(), report: { _ in }, clipboard: board, errorPresenter: { _, _ in
+        shortcutBusyAtCompletion = shortcutProvider.hasActiveWork; shortcutFinished = true
+    }, shortcutCommand: { arguments in
+        guard arguments == ["list"] else { throw AdapterCheckFailure(description: "Unexpected shortcut execution") }
+        entered.signal()
+        guard release.wait(timeout: .now() + 5) == .success else { throw AdapterCheckFailure(description: "Shortcut barrier timed out") }
+        return ""
+    })
+    try shortcutProvider.run(action: .runShortcut, urls: [file])
+    if !shortcutProvider.hasActiveWork { lifecycleFailures.append("Shortcut loading vanished from the restart gate") }
+    let started = await withCheckedContinuation { continuation in
+        DispatchQueue.global().async { continuation.resume(returning: entered.wait(timeout: .now() + 5) == .success) }
+    }
+    try expect(started, "Shortcut command did not reach the controlled external boundary")
+    if !shortcutProvider.hasActiveWork { lifecycleFailures.append("Detached Shortcut command was reported idle") }
+    release.signal()
+    for _ in 0..<500 {
+        if shortcutFinished { break }
+        try await Task.sleep(nanoseconds: 10_000_000)
+    }
+    try expect(shortcutFinished && !shortcutProvider.hasActiveWork, "Shortcut completion failed to release active work")
+    if !shortcutBusyAtCompletion { lifecycleFailures.append("Shortcut completion presenter was reported idle") }
+    try expect(lifecycleFailures.isEmpty, lifecycleFailures.joined(separator: "; "))
     print("PASS: 11 clipboard/hash routes, safe URL extraction, modern/legacy pasteboards, invalid action/input, asynchronous directory/hash/32 MB failures, responsive MainActor during a 64 MB hash, and multiple QR payloads with read errors")
 }
 

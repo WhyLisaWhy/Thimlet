@@ -107,7 +107,7 @@ final class SystemPreferences {
         try saveOwnership(ledger)
         guard try freshValue(key) == current else {
             try saveOwnership(previousLedger)
-            throw SystemPreferenceError.operationFailed("\(tweak.title) changed outside PersonalBoost. Refresh Settings and try again.")
+            throw SystemPreferenceError.operationFailed("\(tweak.title) changed outside Thimlet. Refresh Settings and try again.")
         }
         try write(desired, to: key)
     }
@@ -188,7 +188,7 @@ final class SystemPreferences {
         try saveOwnership(ledger)
         guard try messagesElection() == current else {
             try saveOwnership(previousLedger)
-            throw SystemPreferenceError.operationFailed("The Messages Share election changed outside PersonalBoost. Refresh Settings and try again.")
+            throw SystemPreferenceError.operationFailed("The Messages Share election changed outside Thimlet. Refresh Settings and try again.")
         }
         try writeMessagesElection(desired)
     }
@@ -244,7 +244,7 @@ final class SystemPreferences {
             return "This preference is managed by macOS or an administrator."
         }
         if CFPreferencesCopyValue(key.name as CFString, key.domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) != nil {
-            return "A host-specific override controls this preference. PersonalBoost leaves that override unchanged."
+            return "A host-specific override controls this preference. Thimlet leaves that override unchanged."
         }
         return nil
     }
@@ -286,21 +286,21 @@ final class SystemPreferences {
     }
 
     private func loadOwnership() throws -> PrefOwnership {
-        guard let ownDefaults else { throw SystemPreferenceError.operationFailed("PersonalBoost's settings store is unavailable. No system setting was changed.") }
+        guard let ownDefaults else { throw SystemPreferenceError.operationFailed("Thimlet's settings store is unavailable. No system setting was changed.") }
         guard let stored = ownDefaults.persistentDomain(forName: ownershipDomain)?[ownershipKey] else { return PrefOwnership() }
         guard let data = stored as? Data else {
-            throw SystemPreferenceError.operationFailed("PersonalBoost’s preference recovery record has an invalid type. No system setting was changed.")
+            throw SystemPreferenceError.operationFailed("Thimlet’s preference recovery record has an invalid type. No system setting was changed.")
         }
         do { return try PropertyListDecoder().decode(PrefOwnership.self, from: data) }
-        catch { throw SystemPreferenceError.operationFailed("PersonalBoost’s preference recovery record could not be read. No system setting was changed.") }
+        catch { throw SystemPreferenceError.operationFailed("Thimlet’s preference recovery record could not be read. No system setting was changed.") }
     }
 
     private func saveOwnership(_ ledger: PrefOwnership) throws {
-        guard let ownDefaults else { throw SystemPreferenceError.operationFailed("PersonalBoost's settings store is unavailable. No system setting was changed.") }
+        guard let ownDefaults else { throw SystemPreferenceError.operationFailed("Thimlet's settings store is unavailable. No system setting was changed.") }
         let data = try PropertyListEncoder().encode(ledger)
         ownDefaults.set(data, forKey: ownershipKey)
         guard ownDefaults.synchronize(), ownDefaults.persistentDomain(forName: ownershipDomain)?[ownershipKey] as? Data == data else {
-            throw SystemPreferenceError.operationFailed("Could not save PersonalBoost’s preference recovery record. Recovery information may be incomplete.")
+            throw SystemPreferenceError.operationFailed("Could not save Thimlet’s preference recovery record. Recovery information may be incomplete.")
         }
     }
 }

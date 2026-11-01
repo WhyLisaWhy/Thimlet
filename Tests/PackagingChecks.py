@@ -56,6 +56,36 @@ class PackagingChecks(unittest.TestCase):
         result = subprocess.run(['shasum', '-a', '256', '-c', 'release.zip.sha256'], cwd=self.root, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
 
+    def test_framework_links_survive_archive_and_extraction(self):
+        framework = self.app / 'Contents/Frameworks/Sparkle.framework'
+        (framework / 'Versions/B').mkdir(parents=True)
+        (framework / 'Versions/B/Sparkle').write_bytes(b'framework fixture')
+        (framework / 'Versions/Current').symlink_to('B')
+        (framework / 'Sparkle').symlink_to('Versions/Current/Sparkle')
+        target = self.root / 'framework.zip'
+        self.run_script('deliver_bundle.py', '--app', self.app, '--output', target)
+        unpacked = self.root / 'unpacked'
+        subprocess.run(['ditto', '-x', '-k', str(target), str(unpacked)], check=True)
+        copied = unpacked / 'PersonalBoost.app/Contents/Frameworks/Sparkle.framework'
+        self.assertTrue((copied / 'Sparkle').is_symlink())
+        self.assertEqual((copied / 'Sparkle').read_bytes(), b'framework fixture')
+
+    def test_refuses_framework_link_escaping_bundle(self):
+        framework = self.app / 'Contents/Frameworks/Sparkle.framework'
+        framework.mkdir(parents=True)
+        (framework / 'escape').symlink_to('/etc/passwd')
+        target = self.root / 'unsafe.zip'
+        self.run_script('deliver_bundle.py', '--app', self.app, '--output', target, success=False)
+        self.assertFalse(target.exists())
+
+    def test_updates_require_signatures_and_default_to_manual(self):
+        info = plistlib.loads((self.app / 'Contents/Info.plist').read_bytes())
+        self.assertTrue(info.get('SUVerifyUpdateBeforeExtraction'), 'Update archives must be verified before extraction')
+        self.assertTrue(info.get('SURequireSignedFeed'), 'Update feed must be signed')
+        self.assertIs(info.get('SUEnableAutomaticChecks'), False)
+        self.assertIs(info.get('SUAllowsAutomaticUpdates'), False)
+        self.assertIs(info.get('SUEnableSystemProfiling'), False)
+
     def test_refuses_existing_zip_and_checksum(self):
         target = self.root / 'release.zip'
         target.write_bytes(b'preserve')

@@ -15,6 +15,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var services: ServicesProvider!
     private var runtime: BackgroundRuntime!
     private var comparison: NSWindowController?
+    private(set) lazy var updates = UpdateController(isBusy: { [weak self] in self?.services?.hasActiveWork ?? false }, changed: { [weak self] in self?.settingsWindow?.refresh() })
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -32,16 +33,24 @@ final class AppController: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: Dictionary(uniqueKeysWithValues: RuntimeFeature.allCases.map { ($0.rawValue, true) }).merging(["showMenuIcon": false, "backgroundEnabled": false]) { _, new in new })
         runtime = BackgroundRuntime(features: { [weak self] in self?.enabledFeatures ?? [] }, report: { [weak self] in self?.report($0) }, createFinderFile: { [weak self] in self?.createFinderFile() }, pausedForConflict: { [weak self] in self?.runtimePaused() })
-        services = ServicesProvider(finder: finder, preferences: preferences, report: { [weak self] in self?.report($0) })
+        services = ServicesProvider(finder: finder, preferences: preferences, report: { [weak self] in self?.report($0) }, acceptsNewActions: { [weak self] in self?.updates.isPreparingToInstall != true })
         NSApplication.shared.servicesProvider = services
         NSUpdateDynamicServices()
         buildMenu(); updateMenuIcon()
+        updates.start()
         let fromLogin = NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if defaults.bool(forKey: "backgroundEnabled") { setRunning(true) }
         if !fromLogin { showSettings() }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showSettings(); return false }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard services?.hasActiveWork != true else {
+            report("Finish the current file actions before quitting.")
+            return .terminateCancel
+        }
+        return .terminateNow
+    }
     func applicationWillTerminate(_ notification: Notification) { runtime?.stop() }
     func report(_ message: String) { status = message; settingsWindow?.refresh() }
     private func runtimePaused() { isRunning = false; defaults.set(false, forKey: "backgroundEnabled"); settingsWindow?.refresh() }
@@ -49,6 +58,13 @@ final class AppController: NSObject, NSApplicationDelegate {
         if settingsWindow == nil { settingsWindow = SettingsWindow(controller: self) }
         settingsWindow?.refresh(); settingsWindow?.showWindow(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+    @objc func showAbout() { showSettings(); settingsWindow?.showAbout() }
+    @objc func checkForUpdates() { updates.checkForUpdates() }
+    @objc func viewReleases() {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "PBReleasesURL") as? String,
+              let url = URL(string: value), url.scheme == "https" else { return }
+        NSWorkspace.shared.open(url)
     }
     func setRunning(_ requested: Bool) {
         if requested {
@@ -61,7 +77,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             }
         } else {
             runtime.stop(); isRunning = false; defaults.set(false, forKey: "backgroundEnabled")
-            report("PersonalBoost is paused. Saved system preferences and Services remain available.")
+            report("Thimlet is paused. Saved system preferences and Services remain available.")
         }
         settingsWindow?.refresh()
     }
@@ -80,11 +96,13 @@ final class AppController: NSObject, NSApplicationDelegate {
         if defaults.bool(forKey: "showMenuIcon") {
             if statusItem == nil {
                 let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-                item.button?.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "PersonalBoost")
+                item.button?.image = Brand.symbol()
                 let menu = NSMenu()
-                let settings = NSMenuItem(title: "PersonalBoost Settings…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
+                let settings = NSMenuItem(title: "Thimlet Settings…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
                 menu.addItem(settings); menu.addItem(.separator())
-                menu.addItem(withTitle: "Quit PersonalBoost", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+                let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""); update.target = self
+                menu.addItem(update)
+                menu.addItem(withTitle: "Quit Thimlet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
                 item.menu = menu; statusItem = item
             }
         } else if let item = statusItem { NSStatusBar.system.removeStatusItem(item); statusItem = nil }
@@ -144,12 +162,21 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func buildMenu() {
         let main = NSMenu(); let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu(); appItem.submenu = appMenu
+        let about = NSMenuItem(title: "About Thimlet", action: #selector(showAbout), keyEquivalent: ""); about.target = self; appMenu.addItem(about)
+        let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""); update.target = self; appMenu.addItem(update)
+        appMenu.addItem(.separator())
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self; appMenu.addItem(settings)
         let servicesMenu = NSMenu(); let servicesItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: ""); servicesItem.submenu = servicesMenu
         appMenu.addItem(servicesItem); NSApplication.shared.servicesMenu = servicesMenu
-        appMenu.addItem(.separator()); appMenu.addItem(withTitle: "Quit PersonalBoost", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(.separator()); appMenu.addItem(withTitle: "Quit Thimlet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let editRoot = NSMenuItem(); main.addItem(editRoot); let edit = NSMenu(title: "Edit"); editRoot.submenu = edit
         for (title, action, key) in [("Undo", "undo:", "z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] { edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key) }
         NSApplication.shared.mainMenu = main
+    }
+}
+
+extension AppController: NSMenuItemValidation {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem.action == #selector(checkForUpdates) ? updates.canCheck : true
     }
 }

@@ -12,24 +12,30 @@ final class ServicesProvider: NSObject {
     private let report: (String) -> Void
     private let clipboard: NSPasteboard
     private let errorPresenter: ((String, String) -> Void)?
+    private let acceptsNewActions: () -> Bool
+    private let shortcutCommand: @Sendable ([String]) throws -> String
+    private var activeActions = 0
+    var hasActiveWork: Bool { pendingJobCount > 0 || activeActions > 0 }
     private let ioQueue = DispatchQueue(label: "local.allen.PersonalBoost.services.io", qos: .userInitiated)
     private(set) var pendingJobCount = 0
     private var comparisonWindows: [ComparisonWindowController] = []
     nonisolated private static let textLimit = 32 * 1024 * 1024
 
-    init(finder: FinderBridge, preferences: SystemPreferences, report: @escaping (String) -> Void, clipboard: NSPasteboard = .general, errorPresenter: ((String, String) -> Void)? = nil) {
+    init(finder: FinderBridge, preferences: SystemPreferences, report: @escaping (String) -> Void, clipboard: NSPasteboard = .general, errorPresenter: ((String, String) -> Void)? = nil, acceptsNewActions: @escaping () -> Bool = { true }, shortcutCommand: @escaping @Sendable ([String]) throws -> String = { try ServicesProvider.command("/usr/bin/shortcuts", arguments: $0) }) {
         self.finder = finder
         self.preferences = preferences
         self.report = report
         self.clipboard = clipboard
         self.errorPresenter = errorPresenter
+        self.acceptsNewActions = acceptsNewActions
+        self.shortcutCommand = shortcutCommand
     }
 
     @objc(perform:userData:error:)
     func perform(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         error.pointee = nil
         guard let action = ServiceAction(rawValue: userData) else {
-            error.pointee = "PersonalBoost does not recognize this Service. Refresh macOS Services registration." as NSString
+            error.pointee = "Thimlet does not recognize this Service. Refresh macOS Services registration." as NSString
             return
         }
         do {
@@ -56,6 +62,9 @@ final class ServicesProvider: NSObject {
     /// File I/O is queued after any synchronous input validation and native
     /// confirmation. Completion, clipboard writes and errors return to MainActor.
     func run(action: ServiceAction, urls: [URL], text: String? = nil) throws {
+        guard acceptsNewActions() else { throw AppFailure(message: "Thimlet is preparing to install an update. Try this action after it restarts.") }
+        activeActions += 1
+        defer { activeActions -= 1 }
         let files = urls.filter(\.isFileURL)
         switch action {
         case .copyPath:
@@ -233,6 +242,8 @@ final class ServicesProvider: NSObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.pendingJobCount -= 1
+                self.activeActions += 1
+                defer { self.activeActions -= 1 }
                 do { try completion(result.get()) }
                 catch is ServiceCancelled { self.report("\(action.title) cancelled.") }
                 catch { self.showFailure(error, title: action.title) }
@@ -358,12 +369,15 @@ final class ServicesProvider: NSObject {
     }
 
     private func runShortcut(with urls: [URL]) {
+        activeActions += 1
         report("Loading available shortcuts…")
         Task { @MainActor [weak self] in
             guard let self else { return }
+            defer { self.activeActions -= 1 }
+            let command = self.shortcutCommand
             do {
                 let listing = try await Task.detached(priority: .userInitiated) {
-                    try Self.command("/usr/bin/shortcuts", arguments: ["list"])
+                    try command(["list"])
                 }.value
                 let names = listing.split(whereSeparator: \.isNewline).map(String.init).filter { !$0.isEmpty }
                 guard !names.isEmpty else { throw AppFailure(message: "No shortcuts are available. Create a shortcut in Apple's Shortcuts app first.") }
@@ -380,7 +394,7 @@ final class ServicesProvider: NSObject {
                 let arguments = ["run", name] + urls.flatMap { ["--input-path", $0.path] }
                 self.report("Running shortcut: \(name)…")
                 _ = try await Task.detached(priority: .userInitiated) {
-                    try Self.command("/usr/bin/shortcuts", arguments: arguments)
+                    try command(arguments)
                 }.value
                 self.report("Shortcut completed: \(name)")
             } catch is ServiceCancelled {
@@ -391,7 +405,7 @@ final class ServicesProvider: NSObject {
 
     /// Process arguments are passed directly. Selected paths and shortcut names
     /// never become shell source, AppleScript source, or executable arguments.
-    nonisolated private static func command(_ executable: String, arguments: [String]) throws -> String {
+    nonisolated static func command(_ executable: String, arguments: [String]) throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -419,16 +433,11 @@ final class ServicesProvider: NSObject {
     }
 
     private func scanQRCodes(in urls: [URL]) {
-        report("Scanning \(urls.count) image(s) for QR codes…")
-        Task { @MainActor [weak self] in
-            let result = await Task.detached(priority: .userInitiated) { Self.detectCodes(in: urls) }.value
-            guard let self else { return }
-            do {
-                guard !result.codes.isEmpty else { throw AppFailure(message: (["No QR codes containing text were detected."] + result.failures).joined(separator: "\n")) }
-                try self.copyText(result.codes.joined(separator: "\n"), action: .scanQRCode)
-                self.report("Copied \(result.codes.count) QR payload(s); \(result.failures.count) image(s) could not be scanned.")
-                if !result.failures.isEmpty { self.showInfo("Some images could not be scanned", detail: result.failures.joined(separator: "\n"), warning: true) }
-            } catch { self.showFailure(error, title: "Scan QR Code") }
+        enqueue(.scanQRCode, operation: { Self.detectCodes(in: urls) }) { result in
+            guard !result.codes.isEmpty else { throw AppFailure(message: (["No QR codes containing text were detected."] + result.failures).joined(separator: "\n")) }
+            try self.copyText(result.codes.joined(separator: "\n"), action: .scanQRCode)
+            self.report("Copied \(result.codes.count) QR payload(s); \(result.failures.count) image(s) could not be scanned.")
+            if !result.failures.isEmpty { self.showInfo("Some images could not be scanned", detail: result.failures.joined(separator: "\n"), warning: true) }
         }
     }
 

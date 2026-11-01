@@ -9,6 +9,7 @@ import stat
 import subprocess
 import tempfile
 import zipfile
+from bundle_paths import validate_members
 
 
 def deliver(source, destination):
@@ -21,25 +22,25 @@ def deliver(source, destination):
     if destination.suffix not in {'.zip', '.app'}:
         raise ValueError('Output must end in .zip or .app')
     members = sorted(source.rglob('*'))
-    if any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in members):
-        raise ValueError('Bundle contains a symlink or special file')
+    validate_members({str(Path(source.name) / p.relative_to(source)): (stat.S_IFMT(p.lstat().st_mode), os.readlink(p) if p.is_symlink() else None) for p in members}, source.name)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.suffix == '.app':
-        shutil.copytree(source, destination, copy_function=shutil.copyfile)
+        shutil.copytree(source, destination, copy_function=shutil.copyfile, symlinks=True)
         for path in members:
-            (destination / path.relative_to(source)).chmod(path.stat().st_mode & 0o777)
-        subprocess.run(['codesign', '--verify', '--strict', str(destination)], check=True)
+            if not path.is_symlink():
+                (destination / path.relative_to(source)).chmod(path.stat().st_mode & 0o777)
+        subprocess.run(['codesign', '--verify', '--deep', '--strict', str(destination)], check=True)
     else:
         with tempfile.TemporaryDirectory(prefix='.PersonalBoost-delivery-', dir=destination.parent) as folder:
             staged = Path(folder) / 'app.zip'
             with zipfile.ZipFile(staged, 'x', zipfile.ZIP_DEFLATED) as archive:
                 for path in members:
-                    if path.is_file():
+                    if path.is_file() or path.is_symlink():
                         entry = zipfile.ZipInfo(str(Path(source.name) / path.relative_to(source)))
                         entry.create_system = 3
-                        entry.external_attr = (stat.S_IFREG | (path.stat().st_mode & 0o777)) << 16
+                        entry.external_attr = path.lstat().st_mode << 16
                         entry.compress_type = zipfile.ZIP_DEFLATED
-                        archive.writestr(entry, path.read_bytes())
+                        archive.writestr(entry, os.readlink(path).encode('utf-8') if path.is_symlink() else path.read_bytes())
             digest = hashlib.sha256(staged.read_bytes()).hexdigest()
             staged_checksum = Path(folder) / 'checksum'
             staged_checksum.write_text(f'{digest}  {destination.name}\n')

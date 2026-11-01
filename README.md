@@ -1,116 +1,110 @@
-# PersonalBoost
+# Thimlet
 
-A local Mac utility with window, clipboard, screenshot, Finder, and file actions.
-No account, subscription, telemetry, or licensing server. Background features
-are opt-in; file actions run only when requested.
+<img src="assets/branding/Thimlet-icon.png" width="112" alt="Thimlet app icon">
 
-**Free for personal and internal business use. Free to modify and share.
-Selling original or modified covered software is prohibited.** This is a custom
-[source-available license](LICENSE), not OSI open source. See the [license FAQ](LICENSE-FAQ.md).
+**Everyday tools for your Mac.**
+
+Thimlet brings useful file actions, window controls, and everyday shortcuts into
+one small app. Choose the features you want and leave the rest off.
+
+Free for personal and internal business use. No account, subscription, or analytics.
+
+**Requires macOS 14 or later.** Apple Silicon and Intel builds are supported;
+see [what has been tested](docs/verification.md).
+
+## What it does
+
+- **Files:** copy paths and links, compare files, organize folders, and scan QR codes.
+- **Finder:** create a text file with **Option+N** and show hidden files.
+- **Windows:** fill or restore windows with the green button; minimize the active
+  app by clicking its Dock icon.
+- **Clipboard:** clear copied content after 60 seconds without a new copy, or on sleep/lock.
+- **Screenshots:** automatically copy new screenshots to the clipboard.
+- **Small tweaks:** remove the Dock's reveal delay and hide Messages from the Share menu.
+
+There are **36 file and text actions** in the app's **Services** tab and macOS Services.
 
 ## Install
 
-1. Open [Releases](https://github.com/WhyLisaWhy/PersonalBoost/releases) and choose
-   the latest **prerelease**. Download the ZIP matching your Mac: `arm64` for
-   Apple Silicon or `x86_64` for Intel, plus its `.zip.sha256` file. While this
-   repository is private, only people with access can download it.
-2. With both files in the same folder, check the download in Terminal:
-   `shasum -a 256 -c PersonalBoost-1.1.0-arm64.zip.sha256`
-   (Use the actual filename for your version and architecture.) It must say `OK`.
-3. Unzip and move `PersonalBoost.app` into `/Applications` or your home
-   `Applications` folder, then open it. Keep only one installed copy registered
-   with macOS Services.
-4. The initial prerelease is **ad-hoc signed, not notarized**. macOS may block
-   opening a downloaded copy. If you trust the source, follow Apple's per-app
-   [Open Anyway instructions](https://support.apple.com/en-us/102445) under
-   Privacy & Security. Managed Macs may prohibit this. Do not disable Gatekeeper
-   globally. Building from source is also supported below.
+**Private preview:** Download **Thimlet 1.2.0** from GitHub. Downloads require
+repository access. You can also [build from source](#build-from-source).
 
-Requirements: macOS 14 or later; Apple Silicon or Intel. This is a deployment
-target, not a claim that every supported OS/hardware combination has been tested.
-Local native checks were run on macOS 27.0.1 / Apple Silicon. See
-[verification scope](docs/verification.md) for the release validation and limits.
+1. Open the [Thimlet 1.2.0 release](https://github.com/WhyLisaWhy/PersonalBoost/releases/tag/v1.2.0).
+   Download the ZIP and its matching `.sha256` file: **arm64** for Apple Silicon
+   (M-series), or **x86_64** for Intel.
+2. Check the download using the command below.
+3. Unzip it, move **Thimlet.app** into **Applications**, and open it.
 
-## First launch
+In Terminal, from the folder containing both files, run:
 
-Open PersonalBoost to show Settings. Background features start paused on a new
-profile; launch at login starts off. Individual background features are initially
-selected but do nothing until you enable the master switch. System preferences
-are read as they are and change only when you use their controls.
+```sh
+shasum -a 256 -c Thimlet-1.2.0-arm64.zip.sha256
+```
 
-- In **Setup**, grant Accessibility for window/mouse features and Finder Automation
-  when a Finder action prompts. Some macOS versions also require Input Monitoring.
-  Use **Refresh permission status** after changing permissions.
-- Choose your screenshots folder and grant access if you want screenshot copying.
-- Choose the features you want in **Tweaks**, then enable PersonalBoost. Avoid
-  running competing input/window utilities at the same time. PersonalBoost pauses
-  if it detects Supercharge; it does not remove or reconfigure other apps.
-- Enable Services in **System Settings → Keyboard → Keyboard Shortcuts → Services**.
-  They appear under PersonalBoost when the selected file/text input is supported.
-  The **Services** tab also runs actions on files you select yourself.
-- Launch at login and the menu-bar icon are optional. When the icon is hidden,
-  reopen PersonalBoost from Finder to return to Settings.
+Use your downloaded checksum filename. The result must say **OK**.
 
-A new build can require renewed macOS privacy approval. If a stale permission
-entry remains enabled but access fails, remove only PersonalBoost's entry and
-add your updated installed app again.
+Preview builds are **not notarized by Apple**, so macOS may block them. If you
+trust the download, follow [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445).
+Some work-managed Macs may not allow this.
 
-## Features
+## Get started
 
-- Clear the clipboard after 60 seconds without a new copy, and on sleep/lock.
-- Fill/restore windows with the green button and minimize the active app from its
-  Dock icon, respecting application constraints and display geometry.
-- Create a file in Finder with Option+N, preserving normal text-entry shortcuts.
-- Copy new screenshots and handle screenshot-preview markup via Accessibility.
-- Control Finder hidden files, auto-hidden Dock reveal delay, and Messages in the
-  Share menu; restore system changes owned by PersonalBoost.
-- 36 file/text Services: paths and links, hashes, comparisons, folder operations,
-  QR scanning, sharing, and Shortcuts. Actions that invoke other applications
-  follow those applications' networking and privacy behavior.
+1. In **Setup**, grant the permissions needed for your features and choose your
+   screenshots folder. Window controls need Accessibility; Finder actions need
+   Finder Automation. macOS may also request Input Monitoring.
+2. In **Tweaks**, choose your background features, then turn on **Enable Thimlet**.
+   Background features start paused. System preference switches take effect separately.
+3. Use **Services** to run a file action. To enable actions in macOS menus, go to
+   **System Settings → Keyboard → Keyboard Shortcuts → Services**.
 
-## File safeguards
+Launch at login is optional. If you hide the menu bar icon, reopen the app from
+Applications. Avoid running competing window or input utilities together;
+Thimlet pauses its background features when Supercharge is running.
 
-Creation, copy, and move refuse existing destinations. Failed copies preserve
-the source; cross-volume moves are declined. Flatten moves nested files, links,
-and intact app/document packages to the chosen ordinary folder, leaving empty
-folders. Package roots are rejected. Combine validates all sources and the
-destination before copying direct contents; it preserves sources. Later file
-conflicts can still produce a partial result and are reported.
+## Files and privacy
 
-Comparison reads files without changing them. Interactive comparison cancels
-obsolete work when replaced, cleared, or closed. Heavy file operations use a
-background queue, with completion and errors reported in Settings.
+Thimlet does not collect analytics or upload your files. Update checks connect to
+GitHub; sharing, links, and Shortcuts use other apps.
 
-## Build and test
+Copy and move actions refuse to overwrite existing files. Comparisons leave files
+unchanged. Folder operations can stop partway through on an error, so review the
+result. See [file safeguards](docs/architecture.md) for details.
 
-Install Apple's Command Line Tools or Xcode with Swift 6+ and a macOS SDK.
-The package compiles in Swift 5 language mode and downloads no runtime packages.
-Use a logged-in GUI session for AppKit/pasteboard tests.
+## Updates and removal
+
+In Thimlet, use **About & Updates → Check for Updates…**. Automatic checks are
+optional, and installation asks first. While the repository is private, use
+GitHub releases for manual downloads; online updates are unavailable.
+
+PersonalBoost 1.1.0 needs one manual replacement to gain the updater. Quit it
+first and keep only one installed copy. Saved settings carry over; macOS may
+ask for permissions again. See [update details](docs/updating.md).
+
+To uninstall, use **Restore system changes made by Thimlet** in **Tweaks** if you
+want to undo its changes. Turn off launch at login, quit, then delete the app.
+Deleting it alone does not undo system changes.
+
+## Build from source
+
+Install Xcode or Apple's Command Line Tools with Swift 6 or later. From the
+project folder, run:
 
 ```sh
 bash scripts/test-all.sh
 bash scripts/build.sh
-# Or choose a CPU explicitly:
-ARCH=x86_64 bash scripts/build.sh
 ```
 
-Builds use an isolated temporary source snapshot and produce
-`dist/PersonalBoost-<version>-<arch>.zip` plus a SHA-256 sidecar. They never replace
-existing outputs. You can also pass an unused `.zip` or `.app` destination, for
-example `bash scripts/build.sh dist/MyTest.app`. Builds are ad-hoc signed by
-default; no Apple account is required for that build mode. Build signing and
-notarization options are documented in [releasing](docs/releasing.md).
+Run tests while logged into your Mac's desktop. The build downloads the Sparkle
+updater and creates a ZIP plus checksum in `dist/`. Existing outputs are preserved.
+See [build instructions](docs/releasing.md) for CPU options and signing.
 
-## Update and uninstall
+## License
 
-There is no automatic updater. Quit PersonalBoost before replacing your installed
-copy with a verified new version. The stable bundle identifier preserves settings.
+You may use Thimlet personally or internally at work, modify it, and share it for
+free. **You may not sell the app or modified versions.** Your own files and work
+remain yours.
 
-To uninstall, restore system changes from **Tweaks** if desired, disable launch
-at login, and quit with Command+Q from Settings (or the menu-bar menu). Remove the
-app and any PersonalBoost privacy entries you no longer want. Stored preferences
-may remain for future installation; deleting the app alone does not restore system
-preferences you deliberately changed.
+Thimlet is **source-available**, not OSI open source. Read the [license](LICENSE)
+and [plain-language FAQ](LICENSE-FAQ.md) for the full terms.
 
-See [architecture](docs/architecture.md), [contributing](CONTRIBUTING.md), and
-[security reporting](SECURITY.md).
+[Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)

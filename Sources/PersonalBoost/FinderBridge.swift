@@ -11,7 +11,7 @@ final class FinderBridge {
         guard let script = NSAppleScript(source: source) else { throw AppFailure(message: "Could not prepare the Finder action.") }
         var error: NSDictionary?
         let result = script.executeAndReturnError(&error)
-        if let error { throw AppFailure(message: error[NSAppleScript.errorMessage] as? String ?? "Finder did not allow the action. Check Automation access for PersonalBoost.") }
+        if let error { throw AppFailure(message: error[NSAppleScript.errorMessage] as? String ?? "Finder did not allow the action. Check Automation access for Thimlet.") }
         return result
     }
     func currentFolder() throws -> URL {

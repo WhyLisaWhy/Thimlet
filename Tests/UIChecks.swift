@@ -73,18 +73,30 @@ private final class ReadProbe: @unchecked Sendable {
         try expect(!controller.isRunning && !defaults.bool(forKey: "backgroundEnabled"), "Fresh launch enabled background features")
         try expect(!controller.loginEnabled, "Isolated app unexpectedly enabled login startup")
         try expect(controller.enabledFeatures == Set(RuntimeFeature.allCases), "Feature defaults no longer match the documented opt-in master control")
-        guard let settings = app.windows.first(where: { $0.title == "PersonalBoost" }),
+        guard let settings = app.windows.first(where: { $0.title == "Thimlet" }),
               let root = settings.contentView,
               let tabs = views(root).compactMap({ $0 as? NSTabView }).first else {
             throw UICheckFailure(description: "First launch did not show native Settings")
         }
+        let brandIcon = views(root).compactMap { $0 as? NSImageView }.first { $0.identifier?.rawValue == "brandIcon" }
+        try expect(brandIcon?.image != nil, "Settings is missing the PersonalBoost brand icon")
+        try expect(views(root).compactMap { ($0 as? NSTextField)?.stringValue }.contains("Everyday tools for your Mac."), "Settings is missing the brand tagline")
+        guard let about = tabs.tabViewItems.first(where: { $0.label == "About & Updates" }) else {
+            throw UICheckFailure(description: "Built-in update controls are missing")
+        }
+        tabs.selectTabViewItem(about)
+        let updateButtons = views(root).compactMap { $0 as? NSButton }
+        try expect(updateButtons.contains(where: { $0.title == "Check for Updates…" }), "Update check action missing")
+        try expect(updateButtons.first(where: { $0.title == "Automatically check for updates" })?.state == .off, "Automatic update checks must start disabled")
         for index in tabs.tabViewItems.indices {
             tabs.selectTabViewItem(at: index)
             settings.contentView?.layoutSubtreeIfNeeded()
             let strings = views(root).compactMap { ($0 as? NSTextField)?.stringValue }
             try expect(!strings.contains(where: { $0.contains("Already on in your current setup") || $0.contains("original setup") }), "Settings assumed a personal configuration")
+            if index == 3 {
+                try expect(strings.contains(where: { $0.contains("Thimlet " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String)) }), "Settings did not display bundle version")
+            }
             if index == 2 {
-                try expect(strings.contains(where: { $0.contains("PersonalBoost 1.1.0") }), "Settings did not display bundle version")
                 try expect(strings.contains(where: { $0.contains("Accessibility:") }), "Permission status missing")
             }
 
@@ -92,6 +104,18 @@ private final class ReadProbe: @unchecked Sendable {
         try expect(defaults.persistentDomain(forName: domain) == nil, "First launch wrote saved settings without user input")
         settings.close()
         print("PASS: isolated fresh-profile Settings, opt-in runtime/login, permissions, version, and unchanged saved preferences")
+
+        var busy = true
+        var installs = 0
+        let updateGate = UpdateController(isBusy: { busy }, changed: {})
+        try expect(updateGate.postponeInstallation { installs += 1 }, "Update did not defer while file work was active")
+        try expect(updateGate.isPreparingToInstall, "New file actions were not frozen before restart")
+        try await Task.sleep(nanoseconds: 350_000_000)
+        try expect(installs == 0, "Update resumed before file work finished")
+        busy = false
+        try await Task.sleep(nanoseconds: 550_000_000)
+        try expect(installs == 1, "Deferred update did not resume exactly once when idle")
+        print("PASS: update restart waits for active work, freezes new actions, and resumes once")
 
         let file = directory.appendingPathComponent("comparison.bin")
         try Data(repeating: 0xA5, count: 8 * 1024 * 1024).write(to: file)

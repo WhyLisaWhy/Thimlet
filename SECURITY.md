@@ -12,9 +12,11 @@ Reports are most useful with the version, macOS/CPU, affected action, impact,
 and a minimal reproduction using disposable data. Avoid destructive testing on
 real user files. No submission of secrets or personal clipboard data is needed.
 
-PersonalBoost runs with the permissions you grant it. Accessibility and Finder
+Thimlet runs with the permissions you grant it. Accessibility and Finder
 Automation can provide broad access; enable only the features you want. The app
-has no account, telemetry, licensing server, or automatic updater. Actions such
+has no account, telemetry, or licensing server. Update checks contact GitHub;
+automatic checks are opt-in, and signed downloads require approval to install.
+See [updater security and release preparation](docs/updating.md). Actions such
 as opening URLs, email, AirDrop, or running Shortcuts explicitly invoke other
 applications, whose own networking and privacy behavior applies.
 

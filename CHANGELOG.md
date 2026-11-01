@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — prepared locally
+
+- Rename the visible app to Thimlet and add shared woven branding, a menu symbol, and an About & Updates page.
+- Add Sparkle with signed feeds/archives, optional automatic checks, and user-approved installation.
+- Wait for active file actions before an update restart and refuse new actions during installation.
+- Preserve existing preference, bundle and Services port identifiers.
+- Keep private downloads manual; prepare public update feeds without changing visibility.
+
+
 ## 1.1.0
 
 First source-available prerelease preparation; no stable release is implied.

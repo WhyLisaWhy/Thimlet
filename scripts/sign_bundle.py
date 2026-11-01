@@ -6,6 +6,16 @@ import subprocess
 
 
 def sign_bundle(app, identity='-', hardened_runtime=False):
+    framework = Path(app) / 'Contents/Frameworks/Sparkle.framework'
+    if framework.exists():
+        nested = framework / 'Versions/B'
+        # Sign inside out, preserving each helper's own bundle identifier.
+        for path in [nested / 'Autoupdate', nested / 'Updater.app',
+                     nested / 'XPCServices/Downloader.xpc', nested / 'XPCServices/Installer.xpc', framework]:
+            command = ['codesign', '--force', '--sign', identity]
+            if identity != '-':
+                command += ['--options', 'runtime', '--timestamp']
+            subprocess.run([*command, str(path)], check=True)
     command = ['codesign', '--force', '--sign', identity, '--identifier', 'local.allen.PersonalBoost']
     if hardened_runtime or identity != '-':
         command += ['--options', 'runtime', '--entitlements', str(Path(__file__).with_name('PersonalBoost.entitlements'))]

@@ -27,7 +27,7 @@ final class ScreenshotMarkupController {
     func start() {
         guard !running else { return }
         guard AXIsProcessTrusted() else {
-            report("Screenshot markup needs Accessibility access. Enable PersonalBoost in System Settings → Privacy & Security → Accessibility, then restart the feature.")
+            report("Screenshot markup needs Accessibility access. Enable Thimlet in System Settings → Privacy & Security → Accessibility, then restart the feature.")
             return
         }
         running = true

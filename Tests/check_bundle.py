@@ -20,9 +20,24 @@ catalog = json.loads((app / 'Contents/Resources/service-catalog.json').read_text
 assert os.access(binary, os.X_OK), 'Executable mode was lost'
 assert info['CFBundleShortVersionString'] == (root / 'VERSION').read_text().strip()
 assert info['CFBundleVersion'] == info['CFBundleShortVersionString']
+assert info['CFBundleDisplayName'] == 'Thimlet' and info['CFBundleName'] == 'Thimlet'
 assert info['LSMinimumSystemVersion'] == '14.0'
 assert (app / 'Contents/Resources/LICENSE').read_bytes() == (root / 'LICENSE').read_bytes()
 assert (app / 'Contents/Resources/LICENSE-FAQ.md').read_bytes() == (root / 'LICENSE-FAQ.md').read_bytes()
+assert (app / 'Contents/Resources/Sparkle-LICENSE.txt').read_bytes() == (root / 'docs/Sparkle-LICENSE.txt').read_bytes()
+updates = json.loads((root / 'updates/config.json').read_text())
+assert info['SUPublicEDKey'] == updates['publicKey']
+if args.arch:
+    assert info['SUFeedURL'] == updates['feedBaseURL'].rstrip('/') + '/appcast-' + args.arch + '.xml'
+assert info['SUVerifyUpdateBeforeExtraction'] and info['SURequireSignedFeed']
+assert info['SUSignedFeedFailureExpirationInterval'] == 0
+assert not any(info[k] for k in ['SUEnableAutomaticChecks', 'SUAutomaticallyUpdate', 'SUAllowsAutomaticUpdates', 'SUEnableSystemProfiling'])
+framework = app / 'Contents/Frameworks/Sparkle.framework'
+assert plistlib.loads((framework / 'Resources/Info.plist').read_bytes())['CFBundleShortVersionString'] == '2.10.1'
+assert (framework / 'Sparkle').is_symlink()
+dependencies = subprocess.check_output(['otool', '-L', str(binary)], text=True)
+assert '@rpath/Sparkle.framework/Versions/B/Sparkle' in dependencies
+assert not any(line.strip().startswith(('/Users/', '/private/tmp/', '/tmp/')) for line in dependencies.splitlines()[1:])
 if args.arch:
     assert subprocess.check_output(['lipo', '-archs', str(binary)], text=True).strip() == args.arch
 load_commands = subprocess.check_output(['vtool', '-show-build', str(binary)], text=True)
@@ -44,7 +59,7 @@ if not args.structural:
     assert startup['initialized'] is True and startup['bundleIdentifier'] == 'local.allen.PersonalBoost'
     assert {s['id'] for s in startup['states']} == {'hiddenFiles', 'dockDelay', 'screenshotMarkup', 'hideMessages'}
 assert (app / 'Contents/Resources/AppIcon.icns').stat().st_size > 0
-subprocess.run(['codesign', '--verify', '--strict', str(app)], check=True)
+subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
 signature = subprocess.run(['codesign', '-d', '-v', str(app)], capture_output=True, text=True, check=True)
 if re.search(r'flags=.*\(.*runtime.*\)', signature.stderr):
     entitlements = subprocess.check_output(['codesign', '-d', '--entitlements', ':-', str(app)], stderr=subprocess.DEVNULL)

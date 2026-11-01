@@ -59,10 +59,10 @@ final class BackgroundRuntime {
         stop()
         let enabled = features()
         if enabled.contains(where: { $0.needsAccessibility }) && !AXIsProcessTrusted() {
-            throw AppFailure(message: "Allow PersonalBoost in System Settings → Privacy & Security → Accessibility, then enable it here.")
+            throw AppFailure(message: "Allow Thimlet in System Settings → Privacy & Security → Accessibility, then enable it here.")
         }
         if !conflictPolicy.start(conflictRunning: !NSRunningApplication.runningApplications(withBundleIdentifier: "com.sindresorhus.Supercharge").isEmpty) {
-            throw AppFailure(message: "Supercharge is running. Quit it before enabling PersonalBoost background features to avoid conflicting controls.")
+            throw AppFailure(message: "Supercharge is running. Quit it before enabling Thimlet background features to avoid conflicting controls.")
         }
         do {
             if !enabled.isDisjoint(with: [.fillWindows, .minimizeDock, .newFinderFile]) { try startEventTap() }
@@ -79,10 +79,10 @@ final class BackgroundRuntime {
                     guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                           self.conflictPolicy.applicationLaunched(bundle: app.bundleIdentifier) else { return }
                     self.stop(); self.pausedForConflict()
-                    self.report("PersonalBoost paused because Supercharge launched. Quit one utility before enabling the other.")
+                    self.report("Thimlet paused because Supercharge launched. Quit one utility before enabling the other.")
                 }
             })
-            report("PersonalBoost is running.")
+            report("Thimlet is running.")
         } catch { stop(); throw error }
     }
     func stop() {
@@ -97,10 +97,10 @@ final class BackgroundRuntime {
     private func tick() {
         // Services can launch an app without a Workspace launch notification.
         // Recheck before any periodic work so the original utility also pauses
-        // PersonalBoost when launched through a registered Service.
+        // Thimlet when launched through a registered Service.
         if active && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.sindresorhus.Supercharge").isEmpty {
             stop(); pausedForConflict()
-            report("PersonalBoost paused because Supercharge launched. Quit one utility before enabling the other.")
+            report("Thimlet paused because Supercharge launched. Quit one utility before enabling the other.")
             return
         }
         if active && features().contains(.screenshotMarkup) { markup.discoverPreviewProcess() }
@@ -117,7 +117,7 @@ final class BackgroundRuntime {
                 Unmanaged<BackgroundRuntime>.fromOpaque(pointer).takeUnretainedValue().handle(type: type, event: event)
             }
         }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
-            throw AppFailure(message: "macOS could not start the keyboard and mouse handler. Check Accessibility and Input Monitoring for PersonalBoost, then reopen the app.")
+            throw AppFailure(message: "macOS could not start the keyboard and mouse handler. Check Accessibility and Input Monitoring for Thimlet, then reopen the app.")
         }
         tap = port
         let source = CFMachPortCreateRunLoopSource(nil, port, 0)
@@ -208,7 +208,7 @@ final class BackgroundRuntime {
         AXUIElementSetMessagingTimeout(window, 0.15)
         guard applyFrame(target, to: window, screens: usableScreens) else {
             _ = applyFrame(current, to: window, screens: usableScreens)
-            report("The app restricted this window's size or position. PersonalBoost could not complete the change.")
+            report("The app restricted this window's size or position. Thimlet could not complete the change.")
             return
         }
         if restoring != nil { savedFrames.removeValue(forKey: key) }

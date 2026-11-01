@@ -66,7 +66,7 @@ def main():
     assets = []
     seen = set()
     for archive in args.archives:
-        match = re.fullmatch(r'PersonalBoost-' + re.escape(version) + r'-(arm64|x86_64)\.zip', archive.name)
+        match = re.fullmatch(r'Thimlet-' + re.escape(version) + r'-(arm64|x86_64)\.zip', archive.name)
         if not match or match[1] in seen:
             raise SystemExit('Unexpected or duplicate versioned archive name')
         arch = match[1]
@@ -76,7 +76,7 @@ def main():
         import zipfile
         with zipfile.ZipFile(archive) as zipped, tempfile.TemporaryDirectory() as folder:
             subprocess.run(['ditto', '-x', '-k', str(archive.resolve()), folder], check=True)
-            detail = subprocess.run(['codesign', '-d', '-v', str(Path(folder) / 'PersonalBoost.app')], capture_output=True, text=True, check=True)
+            detail = subprocess.run(['codesign', '-d', '-v', str(Path(folder) / 'Thimlet.app')], capture_output=True, text=True, check=True)
             if 'Signature=adhoc' not in detail.stderr:
                 raise SystemExit('This private helper labels only ad-hoc assets; review signed releases separately')
         assets += [str(archive.resolve()), str(archive.with_suffix('.zip.sha256').resolve())]
@@ -84,12 +84,12 @@ def main():
     latest = gh_json(f'repos/{args.repo}')
     if latest['private'] is not True or latest['id'] != args.expected_repo_id:
         raise SystemExit('Repository changed during validation')
-    notes = f'''PersonalBoost {version} — source-available prerelease
+    notes = f'''Thimlet {version} — source-available prerelease
 
 Free personal and internal business use; free modification/sharing under LICENSE.
 Selling original or modified covered software is prohibited. This is not OSI open source.
 
-Download the ZIP for your CPU and its SHA-256 sidecar. Verify with `shasum -a 256 -c FILE.zip.sha256`, extract, and move PersonalBoost.app into Applications.
+Download the ZIP for your CPU and its SHA-256 sidecar. Verify with `shasum -a 256 -c FILE.zip.sha256`, extract, and move Thimlet.app into Applications.
 
 **Ad-hoc signed, not notarized.** macOS may require the per-app Open Anyway flow;
 managed Macs may block installation. No Apple-verified developer identity is claimed.
@@ -106,7 +106,7 @@ Source commit: {args.commit}
         notes_file = Path(folder) / 'notes.md'
         notes_file.write_text(notes)
         subprocess.run(['gh', 'release', 'create', tag, '--repo', args.repo, '--target', args.commit,
-                        '--draft', '--prerelease', '--latest=false', '--title', f'PersonalBoost {version} preview',
+                        '--draft', '--prerelease', '--latest=false', '--title', f'Thimlet {version} preview',
                         '--notes-file', str(notes_file), *assets], check=True)
     # Keep failed uploads as a private draft. Publish only after every asset is present.
     release = get_draft_release(args.repo, tag)

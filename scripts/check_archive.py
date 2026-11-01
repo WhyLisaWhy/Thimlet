@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from bundle_paths import validate_members
 
 
 def check_archive(archive, arch):
@@ -19,18 +20,17 @@ def check_archive(archive, arch):
     with zipfile.ZipFile(archive) as zipped:
         if zipped.testzip() is not None:
             raise ValueError('Archive CRC check failed')
-        names = set()
+        members = {}
         for item in zipped.infolist():
-            path = PurePosixPath(item.filename)
-            if (path.is_absolute() or '..' in path.parts or not path.parts or
-                    path.parts[0] != 'PersonalBoost.app' or item.filename in names or
-                    stat.S_IFMT(item.external_attr >> 16) not in {stat.S_IFREG, stat.S_IFDIR}):
+            if item.filename in members:
                 raise ValueError('Unsafe or duplicate archive entry')
-            names.add(item.filename)
+            kind = stat.S_IFMT(item.external_attr >> 16)
+            members[item.filename] = (kind, zipped.read(item).decode('utf-8') if kind == stat.S_IFLNK else None)
+        validate_members(members, 'Thimlet.app')
     with tempfile.TemporaryDirectory(prefix='PersonalBoost-verify-') as folder:
         subprocess.run(['ditto', '-x', '-k', str(archive), folder], check=True)
         command = [sys.executable, str(Path(__file__).resolve().parents[1] / 'Tests/check_bundle.py'),
-                   str(Path(folder) / 'PersonalBoost.app'), '--arch', arch]
+                   str(Path(folder) / 'Thimlet.app'), '--arch', arch]
         if platform.machine() != arch:
             command.append('--structural')
         subprocess.run(command, check=True)

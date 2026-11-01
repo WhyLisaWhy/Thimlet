@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible PersonalBoost problem
+about: Report a reproducible Thimlet problem
 ---
 
 **Version / source commit:**
