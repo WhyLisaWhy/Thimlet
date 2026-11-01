@@ -26,10 +26,10 @@ There are **36 file and text actions** in the app's **Services** tab and macOS S
 
 ## Install
 
-**Private preview:** Download **Thimlet 1.2.0** from GitHub. Downloads require
+**Private preview:** Download **Thimlet 1.2.1** from GitHub. Downloads require
 repository access. You can also [build from source](#build-from-source).
 
-1. Open the [Thimlet 1.2.0 release](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v1.2.0).
+1. Open the [Thimlet 1.2.1 release](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v1.2.1).
    Download the ZIP and its matching `.sha256` file: **arm64** for Apple Silicon
    (M-series), or **x86_64** for Intel.
 2. Check the download using the command below.
@@ -38,7 +38,7 @@ repository access. You can also [build from source](#build-from-source).
 In Terminal, from the folder containing both files, run:
 
 ```sh
-shasum -a 256 -c Thimlet-1.2.0-arm64.zip.sha256
+shasum -a 256 -c Thimlet-1.2.1-arm64.zip.sha256
 ```
 
 Use your downloaded checksum filename. The result must say **OK**.
@@ -100,11 +100,12 @@ See [build instructions](docs/releasing.md) for CPU options and signing.
 
 ## License
 
-You may use Thimlet personally or internally at work, modify it, and share it for
-free. **You may not sell the app or modified versions.** Your own files and work
-remain yours.
+Thimlet is **open-source software under GNU GPLv3** (`GPL-3.0-only`). You may use,
+modify, share, and sell it. Distributed derivative versions must remain under
+GPLv3 and provide access to their corresponding source. Your own files and work
+remain yours; private modifications do not generally need to be published.
 
-Thimlet is **source-available**, not OSI open source. Read the [license](LICENSE)
-and [plain-language FAQ](LICENSE-FAQ.md) for the full terms.
+Read the [license](LICENSE) and [plain-language FAQ](LICENSE-FAQ.md). Versions
+1.1.0 and 1.2.0 are historical previews under the earlier custom license.
 
 [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)

@@ -29,6 +29,7 @@ app = args.output.resolve()
 shutil.copyfile(args.executable, app / 'Contents/MacOS/PersonalBoost')
 (app / 'Contents/MacOS/PersonalBoost').chmod(0o755)
 shutil.copyfile(root / 'LICENSE', app / 'Contents/Resources/LICENSE')
+shutil.copyfile(root / 'NOTICE', app / 'Contents/Resources/NOTICE')
 shutil.copyfile(root / 'LICENSE-FAQ.md', app / 'Contents/Resources/LICENSE-FAQ.md')
 shutil.copyfile(root / 'docs/Sparkle-LICENSE.txt', app / 'Contents/Resources/Sparkle-LICENSE.txt')
 if args.framework:

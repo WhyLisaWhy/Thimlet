@@ -46,8 +46,8 @@ Existing installers and signed XML are preserved unchanged.
    ```sh
    bash scripts/prepare-sparkle.sh
    tools=$(python3 scripts/locate_sparkle.py .build-deps --tools)
-   python3 scripts/prepare_updates.py --tools "$tools" --output dist/update-feeds-1.2.0 \
-     dist/Thimlet-1.2.0-arm64.zip dist/Thimlet-1.2.0-x86_64.zip
+   python3 scripts/prepare_updates.py --tools "$tools" --output dist/update-feeds-1.2.1 \
+     dist/Thimlet-1.2.1-arm64.zip dist/Thimlet-1.2.1-x86_64.zip
    ```
 
    The helper verifies the archives and checks that the Keychain public key matches
@@ -77,7 +77,7 @@ does not create a new release or sign an archive.
 Forks should change the repository URLs and public key in `updates/config.json`,
 use their own signing key, and choose their own bundle identifier to avoid
 replacing upstream installations. Sparkle's license is separate from Thimlet's
-source-available license; see [its complete notices](Sparkle-LICENSE.txt).
+GPLv3 license; see [its complete notices](Sparkle-LICENSE.txt).
 Ed25519 update signing does not make the app Developer ID signed or notarized.
 
 ## Verification

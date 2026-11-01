@@ -108,7 +108,7 @@ final class SettingsWindow: NSWindowController {
         addDescription("While the project is private, the online update feed is unavailable. View releases and sign in to GitHub for private downloads. Online updates become available after a public release is prepared.", to: about.stack)
         about.stack.addArrangedSubview(NSButton(title: "View releases on GitHub…", target: controller, action: #selector(AppController.viewReleases)))
         section("Made to be useful. Free to use.", in: about.stack)
-        addDescription("Personal and internal business use are welcome. You may modify and share Thimlet for free; selling the app or modified versions is prohibited. Your own files and work remain yours.", to: about.stack)
+        addDescription("Copyright © 2026 WhyLisaWhy and contributors. Licensed under GNU GPLv3. You may use, modify, share, and sell Thimlet. Distributed versions must provide corresponding source under GPLv3. Your own files and work remain yours. No warranty is provided.", to: about.stack)
         let legal = NSStackView(views: [NSButton(title: "License", target: self, action: #selector(openLicense)), NSButton(title: "Third-party notices", target: self, action: #selector(openNotices))]); legal.spacing = 8
         about.stack.addArrangedSubview(legal)
         refresh()

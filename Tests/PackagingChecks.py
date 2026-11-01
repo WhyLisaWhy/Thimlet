@@ -56,6 +56,11 @@ class PackagingChecks(unittest.TestCase):
         result = subprocess.run(['shasum', '-a', '256', '-c', 'release.zip.sha256'], cwd=self.root, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
 
+    def test_project_notice_is_bundled_with_the_license(self):
+        notice = self.app / 'Contents/Resources/NOTICE'
+        self.assertTrue(notice.is_file(), 'The app must carry its project copyright and license grant')
+        self.assertEqual(notice.read_bytes(), (ROOT / 'NOTICE').read_bytes())
+
     def test_framework_links_survive_archive_and_extraction(self):
         framework = self.app / 'Contents/Frameworks/Sparkle.framework'
         (framework / 'Versions/B').mkdir(parents=True)

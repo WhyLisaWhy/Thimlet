@@ -84,10 +84,19 @@ def main():
     latest = gh_json(f'repos/{args.repo}')
     if latest['private'] is not True or latest['id'] != args.expected_repo_id:
         raise SystemExit('Repository changed during validation')
-    notes = f'''Thimlet {version} — source-available prerelease
+    notes = f'''Thimlet {version} — GPLv3 prerelease
 
-Free personal and internal business use; free modification/sharing under LICENSE.
-Selling original or modified covered software is prohibited. This is not OSI open source.
+Licensed under GNU GPL version 3 only (GPL-3.0-only). Personal and business use,
+modification, sharing, and selling are permitted. Distributed derivatives must
+remain under GPLv3 and provide their complete corresponding source.
+
+Corresponding source (the same repository access as these private installers):
+- [Thimlet source and build scripts](https://github.com/{args.repo}/tree/{args.commit})
+- [Download Thimlet source ZIP](https://github.com/{args.repo}/archive/{args.commit}.zip)
+- [Sparkle 2.10.1 source and build files](https://github.com/sparkle-project/Sparkle/tree/2.10.1)
+- [Download Sparkle source ZIP](https://github.com/sparkle-project/Sparkle/archive/refs/tags/2.10.1.zip)
+
+Sparkle and its bundled components retain their separate permissive licenses.
 
 Download the ZIP for your CPU and its SHA-256 sidecar. Verify with `shasum -a 256 -c FILE.zip.sha256`, extract, and move Thimlet.app into Applications.
 

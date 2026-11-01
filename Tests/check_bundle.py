@@ -23,6 +23,7 @@ assert info['CFBundleVersion'] == info['CFBundleShortVersionString']
 assert info['CFBundleDisplayName'] == 'Thimlet' and info['CFBundleName'] == 'Thimlet'
 assert info['LSMinimumSystemVersion'] == '14.0'
 assert (app / 'Contents/Resources/LICENSE').read_bytes() == (root / 'LICENSE').read_bytes()
+assert (app / 'Contents/Resources/NOTICE').read_bytes() == (root / 'NOTICE').read_bytes()
 assert (app / 'Contents/Resources/LICENSE-FAQ.md').read_bytes() == (root / 'LICENSE-FAQ.md').read_bytes()
 assert (app / 'Contents/Resources/Sparkle-LICENSE.txt').read_bytes() == (root / 'docs/Sparkle-LICENSE.txt').read_bytes()
 updates = json.loads((root / 'updates/config.json').read_text())

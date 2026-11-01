@@ -4,7 +4,7 @@ Small, focused changes with real behavior checks are welcome. Describe the
 problem and expected behavior before proposing a broad redesign.
 
 By submitting a contribution, you confirm you have the right to provide it and
-license it under [PersonalBoost Source-Available License 1.0](LICENSE), without
+license it under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`), without
 additional restrictions. Do not include third-party code without compatible
 permission and its required notices. Contributions do not transfer copyright.
 

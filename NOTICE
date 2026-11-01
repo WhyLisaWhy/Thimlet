@@ -1,0 +1,24 @@
+Thimlet — Everyday tools for your Mac.
+Copyright (c) 2026 WhyLisaWhy and contributors
+SPDX-License-Identifier: GPL-3.0-only
+
+Thimlet is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License version 3, as published by the Free
+Software Foundation. This grant applies to the project's original source code,
+documentation, and artwork unless a file states otherwise.
+
+Thimlet is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+Thimlet. If not, see https://www.gnu.org/licenses/.
+
+Corresponding source and build instructions for each release:
+https://github.com/WhyLisaWhy/Thimlet/releases
+
+Sparkle 2.10.1 and its bundled components retain their separate permissive
+licenses. Their notices are in Sparkle-LICENSE.txt in the app and
+docs/Sparkle-LICENSE.txt in the repository. Their source, including build files:
+https://github.com/sparkle-project/Sparkle/tree/2.10.1
+https://github.com/sparkle-project/Sparkle/archive/refs/tags/2.10.1.zip

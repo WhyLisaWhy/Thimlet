@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.2.0 — prepared locally
+## 1.2.1
+
+- Adopt GNU GPL version 3 only (GPL-3.0-only), permitting commercial redistribution with GPL source obligations.
+- Update the app's legal notice, bundled license, README, contribution terms, and license FAQ.
+- Link each release to its exact corresponding source and Sparkle's source/build files.
+- Use the renamed Thimlet repository for new build update and release URLs.
+
+## 1.2.0
 
 - Rename the visible app to Thimlet and add shared woven branding, a menu symbol, and an About & Updates page.
 - Add Sparkle with signed feeds/archives, optional automatic checks, and user-approved installation.

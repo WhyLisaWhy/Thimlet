@@ -73,3 +73,18 @@ update signature before the corresponding signed feed was published. The clean
 repository and the archived original history remain private. Online anonymous
 updates remain unavailable while the repository is private; the disposable
 loopback update test above verifies the updater's install/relaunch behavior.
+
+## Thimlet 1.2.1 GPL transition
+
+The complete local suite passed again, including nine packaging checks and the
+real Sparkle rejection, cancellation, and disposable install/relaunch checks.
+A new packaging regression first failed when the app omitted its copyright and
+license grant, then passed after NOTICE was bundled. Both release archives were
+checked for the exact GPLv3 text, project notice, FAQ, and new repository endpoints.
+Apple Silicon passed native executable checks; Intel passed cross-build structural
+and signature checks. Native Intel execution remains unverified.
+
+Release notes provide the exact Thimlet source commit/archive and Sparkle 2.10.1
+source/build-file links. The Sparkle archive was downloaded and checked, including
+its vendored Ed25519 source and matching upstream notices. The existing manual
+UI/hardware limits and ad-hoc signing/notarization limits above still apply.

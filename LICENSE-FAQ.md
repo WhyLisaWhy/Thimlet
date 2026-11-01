@@ -1,50 +1,57 @@
 # License FAQ
 
-Thimlet is the app formerly named PersonalBoost. It continues to use the
-PersonalBoost Source-Available License 1.0. Sparkle is separately licensed; its
-complete notices are included in the app and `docs/Sparkle-LICENSE.txt`.
+Thimlet 1.2.1 and later are licensed under the **GNU General Public License,
+version 3 only** (`GPL-3.0-only`). The [license](LICENSE) and [project notice](NOTICE)
+control; this page explains the practical meaning.
 
+## What can I do with Thimlet?
 
-The [PersonalBoost Source-Available License 1.0](LICENSE) controls; this FAQ
-explains the intended policy in ordinary language.
+You may use it personally, at work, and in a business. You may study, modify,
+share, and sell copies. There is no subscription or license fee from this project.
+Keep the required copyright and license notices when sharing it.
 
-| Activity | Allowed? |
-| --- | --- |
-| Install and use on your own Macs | Yes |
-| Use at work, internally in a company, or while doing paid work | Yes |
-| Read, build, change, and keep your modifications private | Yes |
-| Share original or modified source/binaries for free | Yes; include the license, notices, and modification details |
-| Sell the app, a renamed fork, modified copies, or covered code in a paid bundle | No |
-| Charge a subscription to receive or use the covered app | No |
-| Accept genuinely optional donations | Yes; access and use cannot depend on payment |
-| Sell independent installation, training, or support | Yes; users must be able to receive and use the software without buying it |
-| Sell documents, designs, or other work you produce using Thimlet | Yes; your work is yours |
-| Apply a license allowing resale to covered code | No |
+## Can someone sell a modified version?
 
-## Why source-available instead of open source?
+Yes. GPL permits charging for original and modified versions. A distributed
+derivative must remain under GPLv3, and recipients must receive access to its
+complete corresponding source under the license's distribution rules. They
+retain the right to modify and redistribute it, including for free. GPL does
+not require a seller to contribute changes to this repository.
 
-The [Open Source Definition](https://opensource.org/osd) permits selling copies.
-Thimlet deliberately restricts that activity, so it is **source-available**,
-not OSI open source. It is not licensed under MIT, Apache, GPL, Commons Clause,
-or a standard noncommercial license. Internal business use is expressly allowed.
+## Must I publish private changes?
 
-## Do I have to publish my changes?
+No. Personal changes and changes used only inside your organization do not
+generally need to be published. Distribution outside the organization can
+trigger source and licensing obligations. Ordinary network use alone is not
+the distribution trigger found in GPLv3; this project does not use AGPL.
 
-No. You can keep modifications private. If you distribute them, keep the same
-license on covered material and identify your changes. Binary redistribution
-must include the license and notices; this license does not require offering
-source with a binary.
+## Does GPL apply to my files or paid work?
 
-## Does this license cover my clipboard, files, or income?
+Merely processing files with Thimlet does not put those files under GPL. You
+can sell your documents, designs, and other independent work. Incorporating
+Thimlet's code into another program is different and can create GPL obligations.
 
-No. Merely processing your material with Thimlet does not place it under
-this license. You can earn money from your own work. Incorporating Thimlet
-code into a product does not turn that code into an unrestricted work product.
-Third-party components retain their separate licenses.
+## Where is the corresponding source?
 
-## Can the license prevent someone from selling it?
+Each [release](https://github.com/WhyLisaWhy/Thimlet/releases) links its exact
+Thimlet source commit and downloadable source archive, including build scripts
+and configuration. Sparkle is the only bundled third-party runtime dependency:
+[Sparkle 2.10.1 source and build files](https://github.com/sparkle-project/Sparkle/tree/2.10.1)
+are available as a [ZIP](https://github.com/sparkle-project/Sparkle/archive/refs/tags/2.10.1.zip).
+See [build instructions](docs/releasing.md). Building and manually installing
+your own version does not require this project's update-signing key or an Apple
+Developer ID identity. Forks should use their own update URLs and signing key.
 
-It prohibits selling covered software; it cannot physically prevent violations
-or guarantee enforcement. These are custom terms, not a legal opinion. Obtain
-legal review before relying on them in a dispute or combining covered code with
-other license obligations.
+While this repository is private, its source and installers require the same
+repository access. Anyone redistributing a binary must also meet GPL's source
+availability requirements; a link that recipients cannot access is insufficient.
+
+## What about older previews and third-party code?
+
+The archived 1.1.0 and 1.2.0 previews contain the earlier custom source-available
+license and its no-sale restriction. They are preserved as historical releases.
+The GPL change begins with 1.2.1; current release notes identify the applicable terms.
+
+Sparkle and its bundled components retain their separate permissive licenses.
+Their complete notices are in [Sparkle-LICENSE.txt](docs/Sparkle-LICENSE.txt).
+Thimlet's GPL does not relicense those independent upstream projects.

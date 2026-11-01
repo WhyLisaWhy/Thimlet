@@ -78,7 +78,7 @@ or overwrite a release. Use a logged-in `gh` CLI and a clean source checkout:
 ```sh
 python3 scripts/private_prerelease.py \
   --repo OWNER/REPO --expected-repo-id NUMERIC_ID --commit FULL_COMMIT_SHA \
-  dist/Thimlet-1.2.0-arm64.zip dist/Thimlet-1.2.0-x86_64.zip
+  dist/Thimlet-1.2.1-arm64.zip dist/Thimlet-1.2.1-x86_64.zip
 ```
 
 Use only validated architectures. Download the release assets afterwards and run
@@ -98,3 +98,13 @@ The visible app/archive name is now Thimlet. The 1.1 release remains named
 PersonalBoost. Follow [signed updater preparation](updating.md) for 1.2+ releases;
 ZIP checksums alone do not authenticate automatic updates. The updater requires
 its own Ed25519 key in addition to any Apple signing identity.
+
+## GPL source distribution
+
+From 1.2.1, Thimlet uses GPL-3.0-only. Keep the exact source commit and build
+scripts available alongside every binary release, with direct source download
+links in its release notes. Include the pinned Sparkle source/build-file links
+from NOTICE; do not remove its upstream notices. Verify those source downloads
+before delivery. Private recipients must have access to both source and binaries.
+Do not reuse the old no-sale wording in new release notes. Historical 1.1.0 and
+1.2.0 artifacts retain their original licenses and must not be silently replaced.
