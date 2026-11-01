@@ -4,92 +4,133 @@
 
 **Everyday tools for your Mac.**
 
-Thimlet brings useful file actions, window controls, and everyday shortcuts into
-one small app. Choose the features you want and leave the rest off.
+Thimlet adds handy tools for files, windows, and screenshots. Choose the ones you
+find useful and leave the rest off. Free to use at home or at work, with no
+Thimlet account or subscription.
 
-**Pre-1.0 preview:** Thimlet is still in development.
+**Version 0.9.0 is a preview, still in development.** It needs **macOS 14 or later**.
+Downloads are currently private and require access to this GitHub repository.
 
-Free for personal and internal business use. No account, subscription, or analytics.
+## A few things you can do
 
-**Requires macOS 14 or later.** Apple Silicon and Intel builds are supported;
-see [what has been tested](docs/verification.md).
+- **Work with files:** copy a file's path, compare files, organize folders,
+  and read QR codes from images. There are 36 file and text actions to choose from.
+- **Save clicks in Finder:** create a text file with **Option+N** or show hidden files.
+- **Control windows:** use the green button to fill the screen or restore a
+  window, and click the active app's Dock icon to minimize it.
+- **Clear your clipboard:** after 60 seconds without a new copy,
+  or when your Mac sleeps or locks.
+- **Copy screenshots automatically:** have new screenshots ready to paste.
+- **Make small tweaks:** remove the Dock's reveal delay or hide
+  Messages from the Share menu.
 
-## What it does
+## Download and install
 
-- **Files:** copy paths and links, compare files, organize folders, and scan QR codes.
-- **Finder:** create a text file with **Option+N** and show hidden files.
-- **Windows:** fill or restore windows with the green button; minimize the active
-  app by clicking its Dock icon.
-- **Clipboard:** clear copied content after 60 seconds without a new copy, or on sleep/lock.
-- **Screenshots:** automatically copy new screenshots to the clipboard.
-- **Small tweaks:** remove the Dock's reveal delay and hide Messages from the Share menu.
+1. Open the [**Thimlet 0.9.0 preview downloads**](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.0).
+2. Download the ZIP for your Mac and its matching `.sha256` file.
+3. Check the download using the instructions below, then double-click the ZIP.
+4. Drag **Thimlet.app** into **Applications** and open it.
 
-There are **36 file and text actions** in the app's **Services** tab and macOS Services.
+| Your Mac | ZIP to download |
+| --- | --- |
+| Apple Silicon — an Apple chip | `Thimlet-0.9.0-arm64.zip` |
+| Intel | `Thimlet-0.9.0-x86_64.zip` |
 
-## Install
+Find your chip in **Apple menu → About This Mac**. See [what has been tested](docs/verification.md)
+for compatibility details.
 
-**Private preview:** Download **Thimlet 0.9.0** from GitHub. Downloads require
-repository access. You can also [build from source](#build-from-source).
+<details>
+<summary>How to check your download</summary>
 
-1. Open the [Thimlet 0.9.0 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.0).
-   Download the ZIP and its matching `.sha256` file: **arm64** for Apple Silicon
-   (M-series), or **x86_64** for Intel.
-2. Check the download using the command below.
-3. Unzip it, move **Thimlet.app** into **Applications**, and open it.
+To check that the ZIP downloaded correctly, save both files in Downloads, open
+Terminal, and paste the two lines for your Mac:
 
-In Terminal, from the folder containing both files, run:
+**Apple Silicon:**
 
 ```sh
+cd ~/Downloads
 shasum -a 256 -c Thimlet-0.9.0-arm64.zip.sha256
 ```
 
-Use your downloaded checksum filename. The result must say **OK**.
+**Intel:**
 
-Preview builds are **not notarized by Apple**, so macOS may block them. If you
-trust the download, follow [Apple's Open Anyway instructions](https://support.apple.com/en-us/102445).
-Some work-managed Macs may not allow this.
+```sh
+cd ~/Downloads
+shasum -a 256 -c Thimlet-0.9.0-x86_64.zip.sha256
+```
 
-## Get started
+For another download folder, replace `~/Downloads` with its path. The result
+should say **OK**. Otherwise, download both files again before installing.
 
-1. In **Setup**, grant the permissions needed for your features and choose your
-   screenshots folder. Window controls need Accessibility; Finder actions need
-   Finder Automation. macOS may also request Input Monitoring.
-2. In **Tweaks**, choose your background features, then turn on **Enable Thimlet**.
-   Background features start paused. System preference switches take effect separately.
-3. Use **Services** to run a file action. To enable actions in macOS menus, go to
-   **System Settings → Keyboard → Keyboard Shortcuts → Services**.
+</details>
 
-Launch at login is optional. If you hide the menu bar icon, reopen the app from
-Applications. Avoid running competing window or input utilities together;
-Thimlet pauses its background features when Supercharge is running.
+**macOS may block this preview because it is not notarized by Apple.** If you trust
+the download, follow [Apple's instructions for opening it](https://support.apple.com/en-us/102445).
+Some work-managed Macs will not allow this.
 
-## Files and privacy
+## Your first few minutes
 
-Thimlet does not collect analytics or upload your files. Update checks connect to
-GitHub; sharing, links, and Shortcuts use other apps.
+1. **Setup:** grant the permissions your tools need and choose your screenshots folder.
+   Window controls need Accessibility; Finder actions need Finder Automation.
+   macOS may also request Input Monitoring.
+2. **Tweaks:** choose your background features, then turn on **Enable Thimlet**.
+   They start paused. Switches that change macOS settings work separately.
+3. **Services:** try a file action. To add these actions to macOS menus, enable them
+   in **System Settings → Keyboard → Keyboard Shortcuts → Services**.
 
-Copy and move actions refuse to overwrite existing files. Comparisons leave files
-unchanged. Folder operations can stop partway through on an error, so review the
-result. See [file safeguards](docs/architecture.md) for details.
+Launch at login is optional. If you hide the menu bar icon, reopen Thimlet from Applications.
 
-## Updates and removal
+Avoid overlapping features in other window or keyboard utilities. Thimlet pauses
+its background features while Supercharge is running.
 
-In Thimlet, use **About & Updates → Check for Updates…**. Automatic checks are
-optional, and installation asks first. While the repository is private, use
-GitHub releases for manual downloads; online updates are unavailable.
+## Your files and privacy
 
-The 0.9.0 preview succeeds the earlier 1.2.x previews. Its version number now
-reflects that Thimlet has not reached its first full release.
+Thimlet does not upload your files or collect usage analytics. Update checks connect
+to GitHub. Sharing, opening links, and running Shortcuts involve other apps.
 
-PersonalBoost 1.1.0 needs one manual replacement to gain the updater. Quit it
-first and keep only one installed copy. Saved settings carry over; macOS may
-ask for permissions again. See [update details](docs/updating.md).
+Comparisons leave files unchanged. Copy and move actions will not overwrite
+existing files. Folder actions can stop partway through on an error; check the
+result before trying again.
 
-To uninstall, use **Restore system changes made by Thimlet** in **Tweaks** if you
-want to undo its changes. Turn off launch at login, quit, then delete the app.
-Deleting it alone does not undo system changes.
+## Getting updates
 
-## Build from source
+**For now, download updates from [GitHub releases](https://github.com/WhyLisaWhy/Thimlet/releases).**
+The built-in updater cannot download from this private repository.
+
+Once public downloads are available, use **About & Updates → Check for Updates…**.
+Automatic checks are optional, and Thimlet asks before installing an update.
+
+<details>
+<summary>Already using PersonalBoost or an earlier Thimlet preview?</summary>
+
+Version 0.9.0 replaces the earlier 1.2.x previews. The lower number reflects that
+Thimlet is still in development.
+
+PersonalBoost 1.1.0 needs a manual replacement to gain the updater. Quit it first
+and keep only one installed copy. Settings carry over; permissions may need
+granting again. See [update details](docs/updating.md).
+
+</details>
+
+## Removing Thimlet
+
+To undo its changes to macOS settings, first click **Restore system changes made
+by Thimlet** in **Tweaks**. Then turn off launch at login, quit the app, and delete
+it from Applications. Deleting the app alone does not undo those settings.
+
+## License
+
+Thimlet uses the **GNU GPLv3 license** (`GPL-3.0-only`). You can use it, change it,
+share it, or sell it. If you distribute a modified version, you must keep it under
+GPLv3 and provide access to its source code. Your own files and work remain yours.
+
+See the [license FAQ](LICENSE-FAQ.md) for private changes and older previews,
+or read the [full license](LICENSE).
+
+## For developers
+
+<details>
+<summary>Build Thimlet from source</summary>
 
 Install Xcode or Apple's Command Line Tools with Swift 6 or later. From the
 project folder, run:
@@ -99,18 +140,11 @@ bash scripts/test-all.sh
 bash scripts/build.sh
 ```
 
-Run tests while logged into your Mac's desktop. The build downloads the Sparkle
-updater and creates a ZIP plus checksum in `dist/`. Existing outputs are preserved.
+Tests need a logged-in Mac desktop. The build downloads Sparkle and creates a ZIP
+and checksum in `dist/`. Existing apps and build outputs are left alone.
+
 See [build instructions](docs/releasing.md) for CPU options and signing.
 
-## License
+</details>
 
-Thimlet is **open-source software under GNU GPLv3** (`GPL-3.0-only`). You may use,
-modify, share, and sell it. Distributed derivative versions must remain under
-GPLv3 and provide access to their corresponding source. Your own files and work
-remain yours; private modifications do not generally need to be published.
-
-Read the [license](LICENSE) and [plain-language FAQ](LICENSE-FAQ.md). Versions
-1.1.0 and 1.2.0 are historical previews under the earlier custom license.
-
-[Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
+[Contributing](CONTRIBUTING.md) · [How Thimlet works](docs/architecture.md) · [Report a security issue](SECURITY.md)
