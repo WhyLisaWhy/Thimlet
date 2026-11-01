@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Verify private publication guards stop before any GitHub mutation."""
 import json
+import importlib.util
+from unittest.mock import patch
 import os
 from pathlib import Path
 import subprocess
@@ -11,6 +13,23 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 class ReleaseGuardChecks(unittest.TestCase):
+    def test_draft_lookup_before_github_creates_the_tag(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        self.addCleanup(lambda: sys.path.remove(str(ROOT / 'scripts')))
+        spec = importlib.util.spec_from_file_location('private_prerelease', ROOT / 'scripts/private_prerelease.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        draft = dict(id=123, tag_name='v1.1.0', draft=True, assets=[])
+        def api(endpoint):
+            if '/releases/tags/' in endpoint:
+                raise subprocess.CalledProcessError(1, ['gh', 'api', endpoint], stderr='HTTP 404: tag not yet created')
+            if endpoint.startswith('repos/owner/project/releases?'):
+                return [draft]
+            raise AssertionError(endpoint)
+        with patch.object(module, 'gh_json', side_effect=api):
+            self.assertEqual(module.get_draft_release('owner/project', 'v1.1.0')['id'], 123)
+
+
     def test_public_wrong_identity_and_stale_commit_are_rejected(self):
         for private, identity, commit in [(False, 42, 'a' * 40), (True, 99, 'a' * 40), (True, 42, 'b' * 40)]:
             with self.subTest(private=private, identity=identity, commit=commit), tempfile.TemporaryDirectory() as folder:

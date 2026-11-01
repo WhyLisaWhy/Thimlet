@@ -13,6 +13,26 @@ def gh_json(endpoint):
     return json.loads(subprocess.check_output(['gh', 'api', endpoint], text=True))
 
 
+def matching_releases(repo, tag):
+    matches = []
+    page = 1
+    while True:
+        releases = gh_json(f'repos/{repo}/releases?per_page=100&page={page}')
+        matches.extend(release for release in releases if release['tag_name'] == tag)
+        if len(releases) < 100:
+            return matches
+        page += 1
+
+
+def get_draft_release(repo, tag):
+    # GitHub creates the tag only when publishing; /releases/tags/TAG returns
+    # 404 for a new draft even after all its assets have uploaded successfully.
+    matches = matching_releases(repo, tag)
+    if len(matches) != 1 or matches[0]['draft'] is not True:
+        raise SystemExit('Expected exactly one unpublished draft for this tag')
+    return matches[0]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--repo', required=True)
@@ -39,6 +59,8 @@ def main():
     tags = gh_json(f'repos/{args.repo}/git/matching-refs/tags/{tag}')
     if any(t['ref'] == f'refs/tags/{tag}' for t in tags):
         raise SystemExit('Tag already exists; refusing to replace or reuse a release')
+    if matching_releases(args.repo, tag):
+        raise SystemExit('Release or draft already exists; refusing to create a duplicate')
     if len(args.archives) not in {1, 2}:
         raise SystemExit('Supply one verified archive per available CPU architecture')
     assets = []
@@ -87,7 +109,9 @@ Source commit: {args.commit}
                         '--draft', '--prerelease', '--latest=false', '--title', f'PersonalBoost {version} preview',
                         '--notes-file', str(notes_file), *assets], check=True)
     # Keep failed uploads as a private draft. Publish only after every asset is present.
-    release = gh_json(f'repos/{args.repo}/releases/tags/{tag}')
+    release = get_draft_release(args.repo, tag)
+    if release['target_commitish'] != args.commit:
+        raise SystemExit('Draft source commit differs; leaving it unpublished')
     if {a['name'] for a in release['assets']} != {Path(a).name for a in assets}:
         raise SystemExit('Draft asset set differs; leaving it private and unpublished')
     latest = gh_json(f'repos/{args.repo}')
