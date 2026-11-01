@@ -8,8 +8,8 @@ license it under [PersonalBoost Source-Available License 1.0](LICENSE), without
 additional restrictions. Do not include third-party code without compatible
 permission and its required notices. Contributions do not transfer copyright.
 
-Use Swift 6 or newer in Swift 5 language mode and the macOS SDK. There are no
-third-party runtime packages. Run `bash scripts/test-all.sh`, build with
+Use Swift 6 or newer in Swift 5 language mode and the macOS SDK. Sparkle is the
+only third-party runtime dependency. Run `bash scripts/test-all.sh`, build with
 `bash scripts/build.sh`, and record your macOS version and CPU architecture.
 AppKit/pasteboard tests require a logged-in macOS GUI session. Document permission
 and hardware limits; do not claim UI behavior from compilation alone.

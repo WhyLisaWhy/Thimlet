@@ -34,3 +34,30 @@ policy, Accessibility permission flow, real multi-display layout, or screenshot
 preview UI. Verify those workflows on your own Mac after granting permissions.
 The release preparation does not install over an existing user app or enable its
 background features.
+
+## Thimlet 1.2.0 local preparation
+
+The visible app is renamed Thimlet, with the original bundle/preferences identity
+retained. Sparkle 2.10.1 is the sole third-party runtime dependency.
+
+- The complete local suite passes, including 28 file fixtures, cancellation,
+  preferences, Services, fresh-profile Settings, screenshot retries and timer modes.
+- New regressions cover branded Settings/update controls, frozen new Services,
+  deferred update restart, asynchronous QR/Shortcut lifetimes and completion dialogs.
+- Real Sparkle integration rejects an altered signed feed and altered archive,
+  preserves the old app on cancellation, and installs/relaunches a valid newer
+  disposable app. Test identities/keys are isolated from the installed application.
+- Packaging preserves only validated internal framework links; signing is inside
+  out and verification includes nested code. Archive extraction/checksums and
+  license/version/updater metadata are checked.
+- One fresh independent final review identified the Service lifetime gap; failing
+  regressions reproduced it and the full suite passed after the fix.
+- The installed PersonalBoost bundle and saved settings match their original
+  content fingerprints. No installation, release publication or visibility change
+  is part of this local preparation.
+
+Apple Silicon is built and exercised natively on the local Mac. Intel is cross-built
+and checked structurally; native Intel execution of 1.2.0 is not yet verified.
+The earlier hosted Intel run validated 1.1.0, not these new changes. The builds
+remain ad-hoc signed and unnotarized. Artwork was visually inspected as rendered
+PNG; native Settings behavior was exercised by tests. No interactive visual inspection of this revision is claimed.

@@ -1,7 +1,8 @@
 # Build and release maintenance
 
 `VERSION` is the source of bundle and archive versioning. Update it and
-`CHANGELOG.md` together. There is no automatic updater or publishing workflow.
+`CHANGELOG.md` together. The built-in updater uses deliberately prepared signed
+feeds; there is no automatic publishing workflow.
 
 ## Local validation
 
@@ -77,7 +78,7 @@ or overwrite a release. Use a logged-in `gh` CLI and a clean source checkout:
 ```sh
 python3 scripts/private_prerelease.py \
   --repo OWNER/REPO --expected-repo-id NUMERIC_ID --commit FULL_COMMIT_SHA \
-  dist/PersonalBoost-1.1.0-arm64.zip dist/PersonalBoost-1.1.0-x86_64.zip
+  dist/Thimlet-1.2.0-arm64.zip dist/Thimlet-1.2.0-x86_64.zip
 ```
 
 Use only validated architectures. Download the release assets afterwards and run
@@ -90,3 +91,10 @@ Making the reviewed repository public later exposes its prepared source and
 prerelease downloads. This document and tooling do not authorize a visibility
 change. Creating a new release after such a change requires a deliberate public
 release procedure; the private helper intentionally refuses public repositories.
+
+## Thimlet 1.2 and later
+
+The visible app/archive name is now Thimlet. The 1.1 release remains named
+PersonalBoost. Follow [signed updater preparation](updating.md) for 1.2+ releases;
+ZIP checksums alone do not authenticate automatic updates. The updater requires
+its own Ed25519 key in addition to any Apple signing identity.
