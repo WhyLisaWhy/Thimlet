@@ -1,8 +1,12 @@
 # Build and release maintenance
 
-`VERSION` is the source of bundle and archive versioning. Update it and
-`CHANGELOG.md` together. The built-in updater uses deliberately prepared signed
-feeds; there is no automatic publishing workflow.
+`VERSION` controls the displayed version, archive names, and GitHub tag.
+`BUILD_NUMBER` is a positive integer used for updater ordering. Increment it for
+every released build, including when the displayed version changes. Update
+`CHANGELOG.md` too. The 0.9.0 preview uses build 2, which sorts after the previous
+1.2.1 build. Never reset the build number when moving to 1.0 or another version.
+The built-in updater uses deliberately prepared signed feeds; there is no
+automatic publishing workflow.
 
 ## Local validation
 
@@ -78,7 +82,7 @@ or overwrite a release. Use a logged-in `gh` CLI and a clean source checkout:
 ```sh
 python3 scripts/private_prerelease.py \
   --repo OWNER/REPO --expected-repo-id NUMERIC_ID --commit FULL_COMMIT_SHA \
-  dist/Thimlet-1.2.1-arm64.zip dist/Thimlet-1.2.1-x86_64.zip
+  dist/Thimlet-0.9.0-arm64.zip dist/Thimlet-0.9.0-x86_64.zip
 ```
 
 Use only validated architectures. Download the release assets afterwards and run
@@ -101,7 +105,7 @@ its own Ed25519 key in addition to any Apple signing identity.
 
 ## GPL source distribution
 
-From 1.2.1, Thimlet uses GPL-3.0-only. Keep the exact source commit and build
+Current Thimlet releases use GPL-3.0-only. Keep the exact source commit and build
 scripts available alongside every binary release, with direct source download
 links in its release notes. Include the pinned Sparkle source/build-file links
 from NOTICE; do not remove its upstream notices. Verify those source downloads

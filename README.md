@@ -7,6 +7,8 @@
 Thimlet brings useful file actions, window controls, and everyday shortcuts into
 one small app. Choose the features you want and leave the rest off.
 
+**Pre-1.0 preview:** Thimlet is still in development.
+
 Free for personal and internal business use. No account, subscription, or analytics.
 
 **Requires macOS 14 or later.** Apple Silicon and Intel builds are supported;
@@ -26,10 +28,10 @@ There are **36 file and text actions** in the app's **Services** tab and macOS S
 
 ## Install
 
-**Private preview:** Download **Thimlet 1.2.1** from GitHub. Downloads require
+**Private preview:** Download **Thimlet 0.9.0** from GitHub. Downloads require
 repository access. You can also [build from source](#build-from-source).
 
-1. Open the [Thimlet 1.2.1 release](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v1.2.1).
+1. Open the [Thimlet 0.9.0 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.0).
    Download the ZIP and its matching `.sha256` file: **arm64** for Apple Silicon
    (M-series), or **x86_64** for Intel.
 2. Check the download using the command below.
@@ -38,7 +40,7 @@ repository access. You can also [build from source](#build-from-source).
 In Terminal, from the folder containing both files, run:
 
 ```sh
-shasum -a 256 -c Thimlet-1.2.1-arm64.zip.sha256
+shasum -a 256 -c Thimlet-0.9.0-arm64.zip.sha256
 ```
 
 Use your downloaded checksum filename. The result must say **OK**.
@@ -75,6 +77,9 @@ result. See [file safeguards](docs/architecture.md) for details.
 In Thimlet, use **About & Updates → Check for Updates…**. Automatic checks are
 optional, and installation asks first. While the repository is private, use
 GitHub releases for manual downloads; online updates are unavailable.
+
+The 0.9.0 preview succeeds the earlier 1.2.x previews. Its version number now
+reflects that Thimlet has not reached its first full release.
 
 PersonalBoost 1.1.0 needs one manual replacement to gain the updater. Quit it
 first and keep only one installed copy. Saved settings carry over; macOS may

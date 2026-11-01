@@ -2,12 +2,14 @@
 """Real Sparkle downloads, signature rejection, cancellation and replacement in disposable apps."""
 import argparse
 import functools
+import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -17,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--framework', type=Path, required=True)
 parser.add_argument('--executable', type=Path, required=True)
+parser.add_argument('--case', choices=['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber'])
 args = parser.parse_args()
 tools = args.framework.parents[2] / 'bin'
 
@@ -38,7 +41,16 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
     shutil.copytree(args.framework, base / 'Contents/Frameworks/Sparkle.framework', symlinks=True)
     run(base / 'Contents/MacOS/Fixture', '--make-test-key', root / 'key', root / 'public-key')
     key = (root / 'public-key').read_text()
-    for mode in ['tampered-feed', 'tampered-archive', 'cancel', 'install']:
+    # Exercise the real production packager: a marketing-version reset must not
+    # turn the new build into a downgrade from the already published 1.2.1.
+    catalog = root / 'catalog.json'
+    catalog.write_text(json.dumps([dict(id=f'fixture{i}', title=f'Fixture {i}') for i in range(36)]))
+    probe = root / 'version-probe.app'
+    run(sys.executable, ROOT / 'scripts/make_bundle.py', '--executable', args.executable,
+        '--catalog', catalog, '--output', probe)
+    packaged = plistlib.loads((probe / 'Contents/Info.plist').read_bytes())
+    modes = [args.case] if args.case else ['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber']
+    for mode in modes:
         case = root / mode
         case.mkdir()
         web = case / 'web'; web.mkdir()
@@ -49,15 +61,19 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
         host = case / 'installed/ThimletFixture.app'
         update = case / 'new/ThimletFixture.app'
         result = case / 'result.txt'
+        old_build = '1.2.1' if mode == 'renumber' else '1.0.0'
+        new_build = packaged['CFBundleVersion'] if mode == 'renumber' else '2.0.0'
+        new_display = packaged['CFBundleShortVersionString'] if mode == 'renumber' else '2.0.0'
         info = dict(CFBundleIdentifier=identifier, CFBundleName='ThimletFixture', CFBundleExecutable='Fixture', CFBundlePackageType='APPL',
                     LSMinimumSystemVersion='14.0', LSUIElement=True, SUFeedURL=f'http://127.0.0.1:{port}/appcast.xml',
                     SUPublicEDKey=key, SUEnableAutomaticChecks=False, SUEnableSystemProfiling=False,
                     SUVerifyUpdateBeforeExtraction=True, SURequireSignedFeed=True, SUSignedFeedFailureExpirationInterval=0,
                     SUAllowsAutomaticUpdates=False, SUShowReleaseNotes=False,
-                    NSAppTransportSecurity={'NSAllowsLocalNetworking':True}, FixtureResult=str(result), FixtureMode=mode)
-        for app, version in [(host, '1.0.0'), (update, '2.0.0')]:
+                    NSAppTransportSecurity={'NSAllowsLocalNetworking':True}, FixtureResult=str(result), FixtureMode=mode,
+                    FixtureTargetBuild=new_build)
+        for app, version, display in [(host, old_build, old_build), (update, new_build, new_display)]:
             shutil.copytree(base, app, symlinks=True)
-            (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(dict(info, CFBundleVersion=version, CFBundleShortVersionString=version)))
+            (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(dict(info, CFBundleVersion=version, CFBundleShortVersionString=display)))
             # This identity is unique to a disposable fixture; production uses sign_bundle.py.
             run('codesign', '--force', '--deep', '--sign', '-', app)
         archive = web / 'update.zip'
@@ -78,13 +94,15 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
             outcome = result.read_text()
             if mode.startswith('tampered'):
                 assert outcome.startswith('rejected:'), f'{mode}: {outcome}'
-                assert plistlib.loads((host / 'Contents/Info.plist').read_bytes())['CFBundleVersion'] == '1.0.0'
+                assert plistlib.loads((host / 'Contents/Info.plist').read_bytes())['CFBundleVersion'] == old_build
             elif mode == 'cancel':
                 assert outcome == 'cancelled', outcome
-                assert plistlib.loads((host / 'Contents/Info.plist').read_bytes())['CFBundleVersion'] == '1.0.0'
+                assert plistlib.loads((host / 'Contents/Info.plist').read_bytes())['CFBundleVersion'] == old_build
             else:
-                assert outcome == 'installed and relaunched 2.0.0', outcome
-                assert plistlib.loads((host / 'Contents/Info.plist').read_bytes())['CFBundleVersion'] == '2.0.0'
+                assert outcome == 'installed and relaunched ' + new_build, outcome
+                installed = plistlib.loads((host / 'Contents/Info.plist').read_bytes())
+                assert installed['CFBundleVersion'] == new_build
+                assert installed['CFBundleShortVersionString'] == new_display
                 run('codesign', '--verify', '--deep', '--strict', host)
             print(f'PASS: actual Sparkle {mode}: {outcome}', flush=True)
         finally:

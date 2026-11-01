@@ -86,6 +86,8 @@ def main():
         raise SystemExit('Repository changed during validation')
     notes = f'''Thimlet {version} — GPLv3 prerelease
 
+This is a development preview.
+
 Licensed under GNU GPL version 3 only (GPL-3.0-only). Personal and business use,
 modification, sharing, and selling are permitted. Distributed derivatives must
 remain under GPLv3 and provide their complete corresponding source.

@@ -94,7 +94,8 @@ final class SettingsWindow: NSWindowController {
         login.target = self; login.action = #selector(toggleLogin); setup.stack.addArrangedSubview(login)
         addDescription("With the icon hidden, reopen Thimlet from Finder to return to Settings. Launch at login is optional.", to: setup.stack)
         let about = page(); addTab(tabs, title: "About & Updates", view: about.scroll)
-        section("Thimlet \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development")", in: about.stack)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
+        section("Thimlet \(version)\(version.hasPrefix("0.") ? " Preview" : "")", in: about.stack)
         addDescription("File actions, everyday shortcuts, and optional controls in one small Mac utility.", to: about.stack)
         section("Updates", in: about.stack)
         checkUpdates.target = controller; checkUpdates.action = #selector(AppController.checkForUpdates)

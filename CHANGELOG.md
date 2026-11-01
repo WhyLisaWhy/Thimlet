@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — Preview
+
+- Reset the displayed version to pre-1.0 and label it Preview in About & Updates.
+- Keep a separate, increasing internal build number so existing 1.2.x previews can update to this newer build.
+- Continue GPLv3 licensing, signed updates, and private prerelease distribution.
+
 ## 1.2.1
 
 - Adopt GNU GPL version 3 only (GPL-3.0-only), permitting commercial redistribution with GPL source obligations.

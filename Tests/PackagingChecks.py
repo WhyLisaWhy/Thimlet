@@ -37,6 +37,7 @@ class PackagingChecks(unittest.TestCase):
     def test_bundle_version_and_license(self):
         info = plistlib.loads((self.app / 'Contents/Info.plist').read_bytes())
         self.assertEqual(info['CFBundleShortVersionString'], (ROOT / 'VERSION').read_text().strip())
+        self.assertEqual(info['CFBundleVersion'], (ROOT / 'BUILD_NUMBER').read_text().strip())
         self.assertEqual((self.app / 'Contents/Resources/LICENSE').read_bytes(), (ROOT / 'LICENSE').read_bytes())
         self.assertEqual(len(info['NSServices']), 36)
 

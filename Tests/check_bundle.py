@@ -19,7 +19,7 @@ binary = app / 'Contents/MacOS/PersonalBoost'
 catalog = json.loads((app / 'Contents/Resources/service-catalog.json').read_text())
 assert os.access(binary, os.X_OK), 'Executable mode was lost'
 assert info['CFBundleShortVersionString'] == (root / 'VERSION').read_text().strip()
-assert info['CFBundleVersion'] == info['CFBundleShortVersionString']
+assert info['CFBundleVersion'] == (root / 'BUILD_NUMBER').read_text().strip()
 assert info['CFBundleDisplayName'] == 'Thimlet' and info['CFBundleName'] == 'Thimlet'
 assert info['LSMinimumSystemVersion'] == '14.0'
 assert (app / 'Contents/Resources/LICENSE').read_bytes() == (root / 'LICENSE').read_bytes()

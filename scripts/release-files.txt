@@ -42,6 +42,7 @@ Tests/TestMain.swift
 Tests/UIChecks.swift
 Tests/check_bundle.py
 VERSION
+BUILD_NUMBER
 docs/architecture.md
 docs/releasing.md
 docs/verification.md

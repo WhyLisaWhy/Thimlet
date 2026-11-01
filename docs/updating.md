@@ -1,6 +1,6 @@
 # Built-in updates
 
-Thimlet 1.2 adds Sparkle 2.10.1. **About & Updates → Check for Updates…** checks
+Thimlet uses Sparkle 2.10.1. **About & Updates → Check for Updates…** checks
 for a newer compatible version, downloads it after the user's choice, verifies
 its signature, then offers installation and relaunch. Automatic checks start off;
 the user may opt into daily checks. Silent automatic installation is disabled.
@@ -34,7 +34,7 @@ current signed feeds use the Thimlet repository URLs.
 
 ## Preparing a release locally
 
-1. Update `VERSION`, run `bash scripts/test-all.sh`, and build both native CPU
+1. Update `VERSION`, increment `BUILD_NUMBER`, run `bash scripts/test-all.sh`, and build both native CPU
    variants. The private workflow can be dispatched manually when explicitly
    desired; pushes do not run private jobs automatically.
 2. Preserve the update signing key in the macOS login Keychain. The project's
@@ -47,8 +47,8 @@ current signed feeds use the Thimlet repository URLs.
    ```sh
    bash scripts/prepare-sparkle.sh
    tools=$(python3 scripts/locate_sparkle.py .build-deps --tools)
-   python3 scripts/prepare_updates.py --tools "$tools" --output dist/update-feeds-1.2.1 \
-     dist/Thimlet-1.2.1-arm64.zip dist/Thimlet-1.2.1-x86_64.zip
+   python3 scripts/prepare_updates.py --tools "$tools" --output dist/update-feeds-0.9.0 \
+     dist/Thimlet-0.9.0-arm64.zip dist/Thimlet-0.9.0-x86_64.zip
    ```
 
    The helper verifies the archives and checks that the Keychain public key matches
@@ -72,6 +72,16 @@ remain private, so use authenticated GitHub downloads until a public release is
 explicitly chosen.
 A visibility flip alone exposes whatever feed/release was already prepared; it
 does not create a new release or sign an archive.
+
+## Preview version numbering
+
+The visible version was reset to 0.9.0 to indicate pre-1.0 status. It succeeds
+the earlier 1.2.x previews. Sparkle compares the increasing `BUILD_NUMBER`
+(`CFBundleVersion`, currently 2), while `VERSION` supplies the displayed
+`CFBundleShortVersionString`. Generated feeds carry both fields. A real update
+regression exercises replacement of a disposable 1.2.1 app with the current
+production-packaged version metadata, so a displayed-version reset cannot
+silently strand earlier installations. See [Sparkle's versioning documentation](https://sparkle-project.org/documentation/publishing/#internal-build-numbers).
 
 ## Forks and trust
 

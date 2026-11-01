@@ -94,3 +94,17 @@ extracted bundle checks, and signed feed enclosures. Its exact Thimlet source ZI
 was downloaded and matched all 78 committed files. New feeds were published only
 after those checks. Both repositories remain private; no installed app or saved
 settings were changed.
+
+## Thimlet 0.9.0 preview numbering
+
+The displayed version is 0.9.0 and the internal updater build is 2. This preview
+succeeds 1.2.1; the lower displayed version reflects pre-1.0 status. A real
+Sparkle regression using production-packaged version metadata first reported
+"no update" when both version fields were lowered. After separating the build
+number, the disposable 1.2.1 app was replaced and relaunched with display version
+0.9.0 and build 2. The complete local suite passed, including all five real
+Sparkle scenarios, native Settings, file/Services checks, and packaging guards.
+
+Both CPU archives passed extraction, signature, GPL notice, version, and minimum
+OS checks. Apple Silicon also passed native executable checks; native Intel
+execution remains unverified. These builds remain ad-hoc signed and unnotarized.

@@ -42,8 +42,9 @@ import Sparkle
     func applicationDidFinishLaunching(_ notification: Notification) {
         let bundle = Bundle.main
         let result = URL(fileURLWithPath: bundle.object(forInfoDictionaryKey: "FixtureResult") as! String)
-        if bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String == "2.0.0" {
-            try! "installed and relaunched 2.0.0".write(to: result, atomically: true, encoding: .utf8)
+        if let version = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+           version == bundle.object(forInfoDictionaryKey: "FixtureTargetBuild") as? String {
+            try! "installed and relaunched \(version)".write(to: result, atomically: true, encoding: .utf8)
             exit(0)
         }
         driver = FixtureDriver(result: result, mode: bundle.object(forInfoDictionaryKey: "FixtureMode") as! String)

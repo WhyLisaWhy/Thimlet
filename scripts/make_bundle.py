@@ -21,6 +21,9 @@ root = Path(__file__).resolve().parents[1]
 version = (root / 'VERSION').read_text().strip()
 if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
     raise SystemExit('VERSION must contain three numeric components')
+build_number = (root / 'BUILD_NUMBER').read_text().strip()
+if not re.fullmatch(r'[1-9][0-9]*', build_number):
+    raise SystemExit('BUILD_NUMBER must be a positive integer')
 catalog = json.loads(args.catalog.read_text() if args.catalog else subprocess.check_output([str(args.executable.resolve()), '--list-services']))
 assert len(catalog) == 36 and len({x['id'] for x in catalog}) == 36
 app = args.output.resolve()
@@ -60,7 +63,7 @@ for action in catalog:
 info = {
     'CFBundleIdentifier': 'local.allen.PersonalBoost', 'CFBundleName': 'Thimlet',
     'CFBundleDisplayName': 'Thimlet', 'CFBundleExecutable': 'PersonalBoost',
-    'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version, 'CFBundleVersion': version,
+    'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version, 'CFBundleVersion': build_number,
     'CFBundleInfoDictionaryVersion': '6.0', 'LSMinimumSystemVersion': '14.0',
     'LSUIElement': True, 'NSPrincipalClass': 'NSApplication',
     'NSHighResolutionCapable': True,

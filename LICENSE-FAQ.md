@@ -1,6 +1,6 @@
 # License FAQ
 
-Thimlet 1.2.1 and later are licensed under the **GNU General Public License,
+Thimlet is licensed under the **GNU General Public License,
 version 3 only** (`GPL-3.0-only`). The [license](LICENSE) and [project notice](NOTICE)
 control; this page explains the practical meaning.
 
@@ -50,7 +50,8 @@ availability requirements; a link that recipients cannot access is insufficient.
 
 The archived 1.1.0 and 1.2.0 previews contain the earlier custom source-available
 license and its no-sale restriction. They are preserved as historical releases.
-The GPL change begins with 1.2.1; current release notes identify the applicable terms.
+GPL was adopted in the 1.2.1 preview and continues in the 0.9.x preview series.
+Current release notes identify the applicable terms.
 
 Sparkle and its bundled components retain their separate permissive licenses.
 Their complete notices are in [Sparkle-LICENSE.txt](docs/Sparkle-LICENSE.txt).
