@@ -21,6 +21,16 @@ manual downloads in the browser. No GitHub token is embedded in the app. Once th
 repository and prepared release are public, the same endpoints work without an
 app rebuild. There is no separate hosting service or paid subscription.
 
+## Repository name
+
+The repository is now `WhyLisaWhy/Thimlet`. New builds use its URLs from
+`updates/config.json`. The existing 1.2.0 installers and signed feeds retain the
+former `WhyLisaWhy/PersonalBoost` URLs; both old and new feed URLs were checked
+after the rename and serve the same signed files. GitHub preserves
+[redirects after a repository rename](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
+Do not reuse the old repository name: doing so would remove those redirects.
+Existing installers and signed XML are preserved unchanged.
+
 ## Preparing a release locally
 
 1. Update `VERSION`, run `bash scripts/test-all.sh`, and build both native CPU

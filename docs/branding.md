@@ -26,6 +26,6 @@ accessibility labels or any existing features.
 
 Thimlet is the selected app name. Preliminary web, GitHub, and US App Store
 screening found no obvious exact-name software conflict. This does not establish
-trademark or domain availability. The repository slug, Swift modules, bundle
-identifier, and update-signing Keychain account remain `PersonalBoost` for
-compatibility.
+trademark or domain availability. The repository is `WhyLisaWhy/Thimlet`. Swift modules, the bundle identifier,
+and the update-signing Keychain account retain their original `PersonalBoost`
+identifiers for compatibility.

@@ -66,7 +66,7 @@ Setup, and About & Updates, including scrolling through the full Services list.
 Background features stayed paused; no permissions or system preferences were
 changed. Light appearance and minimum-size window layout were not manually verified.
 
-The private [1.2.0 prerelease](https://github.com/WhyLisaWhy/PersonalBoost/releases/tag/v1.2.0)
+The private [1.2.0 prerelease](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v1.2.0)
 contains both ZIPs and their SHA-256 sidecars. Each uploaded archive was downloaded
 back and rechecked for its checksum, extracted bundle, code signature, and Sparkle
 update signature before the corresponding signed feed was published. The clean

@@ -29,7 +29,7 @@ There are **36 file and text actions** in the app's **Services** tab and macOS S
 **Private preview:** Download **Thimlet 1.2.0** from GitHub. Downloads require
 repository access. You can also [build from source](#build-from-source).
 
-1. Open the [Thimlet 1.2.0 release](https://github.com/WhyLisaWhy/PersonalBoost/releases/tag/v1.2.0).
+1. Open the [Thimlet 1.2.0 release](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v1.2.0).
    Download the ZIP and its matching `.sha256` file: **arm64** for Apple Silicon
    (M-series), or **x86_64** for Intel.
 2. Check the download using the command below.
