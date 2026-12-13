@@ -1,9 +1,9 @@
 cask "thimlet" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "0.9.1"
-  sha256 arm:   "165873d31c5fb1a340838a8ab825f6c703163c218b721847db18ebd6734e6777",
-         intel: "c41651af10b218ac5f69ef9a985ee48b3645313463e83f6605a84afbd20ae02d"
+  version "0.10.0"
+  sha256 arm:   "21d4e51cb4a87631c61f28deb969565dc7f454e3596e8d6db03ad7a7b2f4a1ea",
+         intel: "3cc5981aae8508df03e35e1af20d084315dde1f1029d19c227dc04cc7de01033"
 
   url "https://github.com/WhyLisaWhy/Thimlet/releases/download/v#{version}/Thimlet-#{version}-#{arch}.zip"
   name "Thimlet"

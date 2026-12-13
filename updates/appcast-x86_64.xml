@@ -4,15 +4,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Thimlet</title>
         <item>
-            <title>0.9.1</title>
-            <pubDate>Sun, 13 Dec 2026 13:36:12 -0500</pubDate>
-            <sparkle:version>3</sparkle:version>
-            <sparkle:shortVersionString>0.9.1</sparkle:shortVersionString>
+            <title>0.10.0</title>
+            <pubDate>Sun, 13 Dec 2026 17:17:35 -0500</pubDate>
+            <sparkle:version>4</sparkle:version>
+            <sparkle:shortVersionString>0.10.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-x86_64.zip" length="2244535" type="application/octet-stream" sparkle:edSignature="ryTBbHJpP3YXeucE0vC/4Am+Y2dVtSs4C2dZn9ucLZfpVK4OJ3ezxM2b7UKCQiXZ5Zod+cPOrIcC9E7V70wvCw=="></enclosure>
+            <enclosure url="https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.0/Thimlet-0.10.0-x86_64.zip" length="1547200" type="application/octet-stream" sparkle:edSignature="URYNnBrQxKpGW3+Ah5XUL30DiY/l5Z8lnTlj6sjRPl6OtE0amwd7cEAnYSUOHwKE2Pthol5PYpry89nFN+yUCQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: pry551k2gsmAYQVdwkS9X78U0zroo+oozYitPwDb/Mvr/a9ua96SFBX1c3uKeWh004fpUtlOys8NZq35HLM4Aw==
-length: 1047
+edSignature: 3o0v//iuHocjisrlpKvw5YkqoJEiqPuGwSOuOBKlsc92jzoZPOAlivyf8u3l5oMSusaNt8sR5zktHnrHkuozBQ==
+length: 1051
 -->
