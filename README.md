@@ -6,7 +6,7 @@ Thimlet is a free Mac menu bar app for everyday tasks. Compare two files,
 copy a Finder path, paste your latest screenshot, or fill a window without
 entering full screen. Choose the tools you want. No account or subscription required.
 
-**[Download the 0.9.0 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.0)** · **macOS 14 or later** · Apple Silicon and Intel
+**[Download the 0.9.1 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.1)** · **macOS 14 or later** · Apple Silicon and Intel
 
 ## Install the preview
 
@@ -15,8 +15,8 @@ name, choose Apple Silicon. If you see **Processor** with an Intel name, choose 
 
 | Your Mac | Download | Verify |
 | --- | --- | --- |
-| Apple Silicon | [Thimlet 0.9.0 ZIP (arm64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-arm64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-arm64.zip.sha256) |
-| Intel | [Thimlet 0.9.0 ZIP (x86_64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-x86_64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-x86_64.zip.sha256) |
+| Apple Silicon | [Thimlet 0.9.1 ZIP (arm64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-arm64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-arm64.zip.sha256) |
+| Intel | [Thimlet 0.9.1 ZIP (x86_64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-x86_64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-x86_64.zip.sha256) |
 
 1. Save the ZIP and its matching SHA-256 file in **Downloads**.
 2. Check the ZIP using the instructions below, then double-click it to extract the app.
@@ -37,14 +37,14 @@ Terminal, and paste the two lines for your Mac:
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c Thimlet-0.9.0-arm64.zip.sha256
+shasum -a 256 -c Thimlet-0.9.1-arm64.zip.sha256
 ```
 
 **Intel:**
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c Thimlet-0.9.0-x86_64.zip.sha256
+shasum -a 256 -c Thimlet-0.9.1-x86_64.zip.sha256
 ```
 
 For another download folder, replace `~/Downloads` with its path. The result
@@ -137,9 +137,8 @@ or read the [full license](LICENSE).
 
 ## For developers
 
-The source on `main` includes a build fix that is newer than the 0.9.0 download.
-It was tested on macOS 27.2.1 with Apple Silicon. The build checks the linked
-SDK and keeps the macOS 14 minimum. See [verification details](docs/verification.md)
+Thimlet 0.9.1 was tested on macOS 27.2.1 with Apple Silicon. Both the Apple
+Silicon and Intel builds check the linked SDK and keep the macOS 14 minimum. See [verification details](docs/verification.md)
 and [GitHub Actions](https://github.com/WhyLisaWhy/Thimlet/actions/workflows/validate.yml).
 
 <details>
