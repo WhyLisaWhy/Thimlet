@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Thimlet is a free, open-source menu bar utility for macOS. Compare files, arrange windows and copy screenshots.">
+<link rel="icon" href="media/icon.png">
+<title>Thimlet · Everyday tools for your Mac</title>
+<style>
+:root{color-scheme:light;--ink:#101d32;--sea:#126555;--mint:#77f4ce;--line:#cddbd9}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);background:#f6f8f6}
+a{color:var(--sea);text-underline-offset:4px}
+a:focus-visible,button:focus-visible{outline:3px solid #ff9e53;outline-offset:4px}
+main,nav,footer{max-width:1190px;margin:auto;padding-inline:34px}
+nav,footer,.brand,.links{display:flex;align-items:center;gap:22px}
+nav,footer{padding-block:21px;justify-content:space-between}
+nav{border-bottom:1px solid var(--line);font-size:15px}
+nav a,.brand{text-decoration:none;color:inherit;font-weight:550}
+nav a:hover,footer a:hover{text-decoration:underline}
+.brand{font-size:22px;gap:8px;letter-spacing:-.6px;font-weight:700}
+.brand img{width:45px;height:45px}
+.hero{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:48px;padding-block:86px 74px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(52px,5.35vw,80px);line-height:1.01;letter-spacing:-.055em;margin:18px 0 22px}
+h2{font-size:clamp(30px,3.5vw,49px);line-height:1.1;letter-spacing:-.045em;margin:10px 0 22px}
+h3{letter-spacing:-.03em;font-size:23px;line-height:1.22;margin:8px 0 12px}
+p{max-width:52ch;color:#45546a}
+.eyebrow{font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--sea)}
+.cta{display:inline-block;color:white;background:var(--ink);border-radius:13px;padding:14px 23px;text-decoration:none;font-weight:600;margin:28px 0 12px}
+.cta:hover{background:#224767}
+small{display:block;color:#546574;font-size:14px}
+.stage{background:radial-gradient(ellipse at 80% 0%,#36536c,transparent 65%),var(--ink);padding:34px 28px 22px;border-radius:32px;box-shadow:0 16px 32px #101d3215}
+figure{margin:0}
+.stage img,.demo img{width:100%;display:block;border-radius:12px;box-shadow:0 9px 23px #101d3230}
+figcaption{color:#c0d6e5;font-size:13px;text-align:center;margin-top:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;border-block:1px solid var(--line);padding-block:40px}
+.grid span{color:var(--sea);font-weight:650;font-variant-numeric:tabular-nums}
+.grid p{font-size:16px}
+.demo{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%;padding-block:76px}
+.demo img{border:1px solid var(--line)}
+.demo a{display:inline-block;margin-top:18px}
+#download{background:var(--ink);border-radius:26px;color:white;padding:48px}
+#download .eyebrow,#download a{color:var(--mint)}
+#download p{color:#dce4ec;max-width:76ch}
+.downloads{display:flex;flex-wrap:wrap;gap:20px;margin:22px 0}
+.downloads a{font-weight:600}
+footer{font-size:14px;color:#45546a;padding-block:30px}
+@media(max-width:800px){main,nav,footer{padding-inline:20px}.hero,.grid,.demo{grid-template-columns:1fr;gap:32px;padding-block:40px}.demo figure{order:1}.stage{padding:19px 14px 15px;border-radius:20px}.links{gap:14px}.links a:first-child{display:none}#download{padding:26px}footer{align-items:start;flex-direction:column;gap:6px}h1{font-size:clamp(44px,11vw,65px)}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><a class="brand" href="#"><img src="media/icon.png" alt="">Thimlet</a><div class="links"><a href="#tools">Tools</a><a href="#download">Download</a><a href="https://github.com/WhyLisaWhy/Thimlet">GitHub ↗</a></div></nav>
+<main>
+<section class="hero">
+<div><p class="eyebrow">Free · Open source · macOS 14+</p>
+<h1>Everyday tools for your Mac.</h1>
+<p>Check two files before deleting a duplicate. Copy a screenshot straight into a message. Fill a window without switching desktops.</p>
+<a class="cta" href="#download">Get Thimlet 0.9.1 ↓</a>
+<small>Apple Silicon and Intel · No subscription</small></div>
+<figure class="stage"><img src="media/overview.png" alt="Development build showing the Thimlet sidebar and setup guide" width="880" height="665" style="height:auto"><figcaption>Coming in 0.10.0 · Redesigned Settings</figcaption></figure>
+</section>
+<section class="grid" id="tools" aria-label="Available in 0.9.1">
+<article><span>01 / Finder</span><h3>36 actions on hand</h3><p>Compare files byte for byte, copy a folder tree, read QR codes or create a text file with Option+N.</p></article>
+<article><span>02 / Desktop</span><h3>Fewer window clicks</h3><p>Use the green button to fill and restore a window. Click an active app’s Dock icon to minimize its windows.</p></article>
+<article><span>03 / Privacy</span><h3>Keep your files local</h3><p>No account or usage analytics. Background tools start paused. You decide when to check GitHub for updates.</p></article>
+</section>
+<section class="demo">
+<figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/search.png"><img src="media/search.gif" alt="Filtering Quick Actions by typing Copy Path"></picture></figure>
+<div><p class="eyebrow">In development · 0.10.0</p><h2>Find an action in a few keystrokes.</h2>
+<p>Search by name, pin a favorite or assign a shortcut. The upcoming build also adds window snapping, a file shelf and optional clipboard history. These tools are not in the current download.</p>
+<a href="media/file-tools.png">See the new file tools ↗</a></div>
+</section>
+<section id="download"><p class="eyebrow">Public preview · 0.9.1</p><h2>Choose your Mac.</h2>
+<p>Look in Apple menu → About This Mac. For an Apple M-series chip, choose Apple Silicon. For an Intel processor, choose Intel.</p>
+<div class="downloads"><a href="https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-arm64.zip">Apple Silicon ZIP ↓</a><a href="https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.1/Thimlet-0.9.1-x86_64.zip">Intel ZIP ↓</a><a href="https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.1">Checksums and notes ↗</a></div>
+<p>This preview is ad-hoc signed and has no Apple notarization. macOS may block it. Read the <a href="https://github.com/WhyLisaWhy/Thimlet#install-the-preview">installation guide</a> before opening it.</p></section>
+</main>
+<footer><span>Thimlet · GPL-3.0-only</span><a href="https://github.com/WhyLisaWhy/Thimlet/issues">Report an issue ↗</a></footer>
+</body></html>

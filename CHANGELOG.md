@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 — Unreleased
+
+- Search Settings and Quick Actions, pin favorites, assign global shortcuts and organize menu bar icons with a divider.
+- Add a setup guide, per-category resets, permission status and a local diagnostics export.
+- Snap windows to halves, thirds and quarters.
+- Add opt-in, memory-only clipboard history with expiry, exclusions and size limits.
+- Preview moves and batch renames, undo the last move or rename, find duplicates, export image copies and drag files from a temporary shelf.
+
+- Add independent Keep Awake sessions for 30 minutes, 1 hour, 2 hours, or until stopped.
+- Show live countdown and Stop controls in Settings and menus, temporarily revealing the menu icon while active.
+- Release sessions on expiry, Stop, or quit, with native timeout protection; preserve display sleep, locking, and existing power settings.
+
 ## 0.9.1 — Preview
 
 - Use Thimlet names for the executable, source modules, and build tools while keeping existing settings and update identities.

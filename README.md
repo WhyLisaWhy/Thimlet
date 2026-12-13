@@ -8,6 +8,39 @@ entering full screen. Choose the tools you want. No account or subscription requ
 
 **[Download the 0.9.1 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.1)** · **macOS 14 or later** · Apple Silicon and Intel
 
+## What's coming in 0.10.0
+
+The screenshots and demos below show the development build. The downloads above
+still contain 0.9.1. See the [roadmap](ROADMAP.md) for release checks.
+
+| Task | Public preview 0.9.1 | Development build 0.10.0 |
+| --- | --- | --- |
+| Find a tool | Browse 36 Services | Search Quick Actions, pin favorites or assign global shortcuts |
+| Arrange windows | Fill and restore | Also snap to halves, thirds and quarters |
+| Manage files | Compare, move and combine | Preview moves and batch renames, undo the last move or rename, find duplicates, convert images and use a file shelf |
+| Manage copies | Clear the clipboard automatically | Also recall recent text and images with optional history |
+| Set up Thimlet | Tweaks and Setup | Searchable sidebar, setup guide, category resets and local diagnostics |
+| Keep a task running | — | Start a timed Keep Awake session |
+
+<img src="site/media/overview.png" width="760" alt="Thimlet Overview with the setup guide and shortcuts to tools">
+
+<details>
+<summary>Watch Settings search and take a tour</summary>
+
+![Searching for a setting](site/media/search.gif)
+
+![Tour of window, clipboard, Keep Awake and file tools](site/media/tour.gif)
+
+</details>
+
+### Try the development build
+
+- Open **Overview → Quick Actions** and search for a task. In **Shortcuts**, select an action to pin it or assign an unused key combination. Turn on the menu bar icon in **General** to see favorites there.
+- For window snapping, check Accessibility in **Setup**, then use a shortcut while the target window is active.
+- In **General**, enable the optional menu bar divider. Command-drag the chevron to the right of the icons you want to hide. Keep Thimlet to its right. Disable the divider to restore the bar.
+- In **File Tools**, try Batch Rename on a few copies. Review all proposed names before applying. Undo covers the latest move, flatten or rename in this session. It skips occupied destinations and replaced files. Duplicate results are read-only. The shelf keeps references until cleared or quit.
+- **Clipboard** history starts off. If enabled, it keeps up to 10, 25, 50 or 100 items in memory for 5, 15, 60 or 240 minutes. The limits are 8 MiB per item and 32 MiB total. Locking, sleeping, quitting, disabling history or changing history rules clears it. Clearing the system clipboard separately leaves history intact. Use **Clear History** to erase it. Exclusions use app bundle IDs and clipboard markers where available. Unmarked passwords may still be captured.
+
 ## Install the preview
 
 Open **Apple menu → About This Mac**. If you see **Chip** with an Apple M-series
@@ -72,7 +105,7 @@ what you select.
 | Check a download against a published hash | **Copy SHA-256 Checksum** |
 | Collect files in one folder and keep the originals | **Combine Contents of Folders** |
 
-## Set up background tools
+## Set up background tools in 0.9.1
 
 Background tools start paused. In **Tweaks**, choose your tools and turn on
 **Enable Thimlet**. Use **Setup** to grant only the permissions you need.
@@ -92,6 +125,22 @@ Thimlet pauses background tools while Supercharge is running.
 System tweaks such as removing the Dock reveal delay work independently of
 **Enable Thimlet**. Launch at login is optional. If you hide the menu bar icon,
 reopen Thimlet from **Applications** to get back to Settings.
+
+<details>
+<summary>In development — Keep Awake (not included in the 0.9.1 download)</summary>
+
+Choose 30 minutes, 1 hour, 2 hours, or until stopped. The display can still
+turn off and your Mac can still lock.
+
+**Keep Awake** has its own Start and Stop controls in the **Keep Awake** sidebar page and in
+the menu bar. It works even while background features are paused. Active sessions
+show a countdown (or “Awake” for until stopped) in the menu bar, temporarily making
+the icon visible without changing your saved preference. Sessions stop when their
+time runs out, when you click Stop, or when you quit Thimlet. They do not resume
+automatically after reopening the app. Closing the lid, choosing Sleep, and
+macOS low-battery sleep still work.
+
+</details>
 
 ## Your files and privacy
 
@@ -123,7 +172,7 @@ again. See [update details](docs/updating.md).
 ## Removing Thimlet
 
 To undo its changes to macOS settings, first click **Restore system changes made
-by Thimlet** in **Tweaks**. Then turn off launch at login, quit the app, and delete
+by Thimlet** in **Tweaks** (or **Finder** in 0.10.0). Then turn off launch at login, quit the app, and delete
 it from Applications. Deleting the app alone does not undo those settings.
 
 ## License

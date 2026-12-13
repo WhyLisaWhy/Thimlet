@@ -150,6 +150,42 @@ public enum FileOperations {
         return lines.joined(separator: "\n")
     }
 
+    private static func flattenInputs(_ root: URL) throws -> [URL] {
+        try requireDirectory(root, allowSymlink: false)
+        guard try !isPackage(root) else { throw FileOperationError(message: "Select an ordinary folder, not an app or document package.") }
+        var nestedFiles: [URL] = []
+        func collect(_ directory: URL, nested: Bool) throws {
+            for child in try children(directory) {
+                let info = try metadata(child)
+                let package = try isDirectory(info) && !isSymlink(info) && isPackage(child)
+                if isDirectory(info) && !isSymlink(info) && !package { try collect(child, nested: true) }
+                else if nested {
+                    guard isRegular(info) || isSymlink(info) || package else { throw FileOperationError(message: "Special files cannot be flattened: \(child.path)") }
+                    nestedFiles.append(child)
+                }
+            }
+        }
+        try collect(root, nested: false)
+        return nestedFiles
+    }
+
+    /// Validate before showing the plan. Execute only items that were previewed.
+    public static func planMoves(_ files: [URL], to directory: URL?) throws -> [PlannedMove] {
+        guard overlappingSelections(files).isEmpty else { throw FileOperationError(message: "Choose non-overlapping items.") }
+        if let directory {
+            try requireDirectory(directory)
+            return try files.map { source in
+                if isDirectory(try metadata(source)) && contains(canonical(source), canonical(directory)) {
+                    throw FileOperationError(message: "A folder cannot move inside itself.")
+                }
+                return try PlannedMove(source, directory.appendingPathComponent(source.lastPathComponent))
+            }
+        }
+        return try files.flatMap { root in
+            try flattenInputs(root).map { try PlannedMove($0, root.appendingPathComponent($0.lastPathComponent)) }
+        }
+    }
+
     /// Moves nested files, symbolic links and intact packages to the selected root. Empty
     /// folders are deliberately retained. Conflicting items remain at their source.
     public static func flatten(_ roots: [URL]) -> BatchOutcome {
@@ -158,21 +194,7 @@ public enum FileOperations {
         for (index, root) in roots.enumerated() {
             do {
                 guard !overlaps.contains(index) else { throw FileOperationError(message: "Overlapping selected folders are not flattened together.") }
-                try requireDirectory(root, allowSymlink: false)
-                guard try !isPackage(root) else { throw FileOperationError(message: "Select an ordinary folder, not an app or document package.") }
-                var nestedFiles: [URL] = []
-                func collect(_ directory: URL, nested: Bool) throws {
-                    for child in try children(directory) {
-                        let info = try metadata(child)
-                        let package = try isDirectory(info) && !isSymlink(info) && isPackage(child)
-                        if isDirectory(info) && !isSymlink(info) && !package { try collect(child, nested: true) }
-                        else if nested {
-                            guard isRegular(info) || isSymlink(info) || package else { throw FileOperationError(message: "Special files cannot be flattened: \(child.path)") }
-                            nestedFiles.append(child)
-                        }
-                    }
-                }
-                try collect(root, nested: false)
+                let nestedFiles = try flattenInputs(root)
                 for source in nestedFiles {
                     do {
                         let destination = root.appendingPathComponent(source.lastPathComponent)
@@ -187,7 +209,7 @@ public enum FileOperations {
 
     /// Copies direct contents into an existing destination, keeping all sources.
     /// Existing subfolders are conflicts, never implicitly merged or overwritten.
-    public static func combine(_ roots: [URL], into directory: URL) -> BatchOutcome {
+    public static func combine(_ roots: [URL], into directory: URL, preview: Bool = false) -> BatchOutcome {
         var result = BatchOutcome()
         let overlaps = overlappingSelections(roots)
         var inputs: [[URL]] = []
@@ -205,6 +227,7 @@ public enum FileOperations {
             } catch { result.failures.append(failure(root, error)) }
         }
         guard result.failures.isEmpty else { return result }
+        if preview { return BatchOutcome(completed: inputs.flatMap { $0 }) }
         for items in inputs {
             let outcome = copy(items, to: directory)
             result.completed += outcome.completed

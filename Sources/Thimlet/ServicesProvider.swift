@@ -7,6 +7,7 @@ import Vision
 /// one dispatcher. Constructing a provider never reads Finder or changes files.
 @MainActor
 final class ServicesProvider: NSObject {
+    var moved: (([PlannedMove]) -> Void)?
     private let finder: FinderBridge
     private let preferences: SystemPreferences
     private let report: (String) -> Void
@@ -66,6 +67,9 @@ final class ServicesProvider: NSObject {
         activeActions += 1
         defer { activeActions -= 1 }
         let files = urls.filter(\.isFileURL)
+        if [.makeFileExecutable, .updateModifiedDate, .lock, .unlock, .unquarantine].contains(action), !files.isEmpty {
+            try Preview.confirm(action.title, files.map(\.path))
+        }
         switch action {
         case .copyPath:
             try require(files); try copyText(files.map(\.path).joined(separator: "\n"), action: action)
@@ -132,6 +136,7 @@ final class ServicesProvider: NSObject {
         case .makeSymlink:
             try require(files)
             let destination = try chooseDirectory(title: "Create symbolic links in…", initial: files.first?.deletingLastPathComponent())
+            try Preview.confirm(action.title, files.map { $0.path + " → " + destination.path })
             enqueueBatch(action) { FileOperations.makeSymlinks(files, in: destination) }
         case .unquarantine:
             try require(files)
@@ -182,8 +187,7 @@ final class ServicesProvider: NSObject {
             }
         case .flattenFolder:
             try require(files)
-            try confirm("Flatten \(files.count) selected folder(s)?", detail: "Nested files and symbolic links will move to the selected folder's top level. Existing names will be skipped and reported. Empty folders are retained.", button: "Flatten Folders")
-            enqueueBatch(action) { FileOperations.flatten(files) }
+            planMoves(action, files, nil)
         case .copyFolderTree:
             try require(files)
             enqueue(action, operation: { try files.map { try FileOperations.folderTree(at: $0) }.joined(separator: "\n\n") }) {
@@ -192,7 +196,10 @@ final class ServicesProvider: NSObject {
         case .combineContentsOfFolders:
             try require(files)
             let destination = try chooseDirectory(title: "Copy combined folder contents to…", initial: files.first?.deletingLastPathComponent())
-            enqueueBatch(action) { FileOperations.combine(files, into: destination) }
+            enqueue(action, operation: { FileOperations.combine(files, into: destination, preview: true) }) { result in
+                guard result.failures.isEmpty else { self.finish(result, action: action); return }
+                try self.previewCopy(action, result.completed, destination)
+            }
         case .showSymlinkOriginal:
             try require(files)
             enqueue(action, operation: {
@@ -210,10 +217,8 @@ final class ServicesProvider: NSObject {
         case .copyTo, .moveTo:
             try require(files)
             let destination = try chooseDirectory(title: action == .copyTo ? "Copy selected items to…" : "Move selected items to…", initial: files.first?.deletingLastPathComponent())
-            if action == .moveTo {
-                try confirm("Move \(files.count) selected item(s)?", detail: "Destination: \(destination.path)\nExisting items will be skipped. Moves across volumes are declined safely.", button: "Move Items")
-            }
-            enqueueBatch(action) { action == .copyTo ? FileOperations.copy(files, to: destination) : FileOperations.move(files, to: destination) }
+            if action == .moveTo { planMoves(action, files, destination) }
+            else { try previewCopy(action, files, destination) }
         case .areFilesIdentical:
             try require(files, minimum: 2)
             enqueue(action, operation: { try FileOperations.areIdentical(files) }) { identical in
@@ -228,6 +233,22 @@ final class ServicesProvider: NSObject {
             controller.showWindow(nil)
             NSApp.activate(ignoringOtherApps: true)
             report("Opened interactive file comparison.")
+        }
+    }
+
+    private func previewCopy(_ action: ServiceAction, _ files: [URL], _ directory: URL) throws {
+        try Preview.confirm(action.title, files.map { $0.path + "\n→ " + directory.appendingPathComponent($0.lastPathComponent).path })
+        enqueueBatch(action) { FileOperations.copy(files, to: directory) }
+    }
+
+    private func planMoves(_ action: ServiceAction, _ files: [URL], _ directory: URL?) {
+        enqueue(action, operation: { try FileOperations.planMoves(files, to: directory) }) { plan in
+            try Preview.confirm(action.title, plan.map { $0.from.path + "\n→ " + $0.to.path })
+            self.enqueue(action, operation: { PlannedMove.execute(plan) }) { result in
+                self.moved?(result.reverse)
+                self.report("Moved \(result.reverse.count) items. \(result.errors.count) skipped.")
+                if !result.errors.isEmpty { _ = Preview.text("Skipped items", result.errors) }
+            }
         }
     }
 

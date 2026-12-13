@@ -21,4 +21,11 @@ app=Path(sys.argv[1])
 info=dict(CFBundleIdentifier='org.thimlet.uichecks.'+uuid.uuid4().hex,CFBundleExecutable='ThimletChecks',CFBundleName='ThimletChecks',CFBundlePackageType='APPL',CFBundleShortVersionString=Path('VERSION').read_text().strip(),LSUIElement=True)
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
 PY
-"$app/Contents/MacOS/ThimletChecks"
+result=0
+"$app/Contents/MacOS/ThimletChecks" > "$stage/checks.log" 2>&1 || result=$?
+cat "$stage/checks.log"
+if [[ "$result" != 0 ]]; then exit "$result"; fi
+if ! grep -qx 'ALL ISOLATED UI CHECKS PASSED' "$stage/checks.log"; then
+  echo 'UI checks exited without completing the full suite' >&2
+  exit 1
+fi

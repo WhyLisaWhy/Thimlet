@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--framework', type=Path, required=True)
 parser.add_argument('--executable', type=Path, required=True)
-parser.add_argument('--case', choices=['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber', 'preview'])
+parser.add_argument('--case', choices=['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber', 'preview', 'released'])
 args = parser.parse_args()
 tools = args.framework.parents[2] / 'bin'
 
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
     run(sys.executable, ROOT / 'scripts/make_bundle.py', '--executable', args.executable,
         '--catalog', catalog, '--output', probe)
     packaged = plistlib.loads((probe / 'Contents/Info.plist').read_bytes())
-    modes = [args.case] if args.case else ['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber', 'preview']
+    modes = [args.case] if args.case else ['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber', 'preview', 'released']
     for mode in modes:
         case = root / mode
         case.mkdir()
@@ -61,9 +61,9 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
         host = case / 'installed/ThimletFixture.app'
         update = case / 'new/ThimletFixture.app'
         result = case / 'result.txt'
-        old_build = {'renumber': '1.2.1', 'preview': '2'}.get(mode, '1.0.0')
-        old_display = '0.9.0' if mode == 'preview' else old_build
-        use_packaged_version = mode in ('renumber', 'preview')
+        old_build = {'renumber': '1.2.1', 'preview': '2', 'released': '3'}.get(mode, '1.0.0')
+        old_display = {'preview': '0.9.0', 'released': '0.9.1'}.get(mode, old_build)
+        use_packaged_version = mode in ('renumber', 'preview', 'released')
         new_build = packaged['CFBundleVersion'] if use_packaged_version else '2.0.0'
         new_display = packaged['CFBundleShortVersionString'] if use_packaged_version else '2.0.0'
         info = dict(CFBundleIdentifier=identifier, CFBundleName='ThimletFixture', CFBundleExecutable='Fixture', CFBundlePackageType='APPL',

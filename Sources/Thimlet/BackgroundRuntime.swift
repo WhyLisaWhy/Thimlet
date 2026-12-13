@@ -190,6 +190,35 @@ final class BackgroundRuntime {
         guard AXValueGetValue(rawPosition, .cgPoint, &position), AXValueGetValue(rawSize, .cgSize, &size) else { return nil }
         return CGRect(origin: position, size: size)
     }
+    func snap(_ layout: Snap, app: NSRunningApplication?) throws {
+        guard AXIsProcessTrusted() else { throw ToolError("Allow Accessibility in Setup to arrange windows.") }
+        guard let app, !app.isTerminated, let primary = NSScreen.screens.first else { throw ToolError("Choose a window in another app first.") }
+        let element = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(element, 0.25)
+        guard let window: AXUIElement = value(element, kAXFocusedWindowAttribute),
+              let current = frame(window), canSet(window, kAXPositionAttribute), canSet(window, kAXSizeAttribute) else {
+            throw ToolError("The selected window cannot be moved or resized.")
+        }
+        let screens = NSScreen.screens.map { WindowGeometry.accessibilityFrame(cocoaFrame: $0.visibleFrame, primaryTop: primary.frame.maxY) }
+        guard let index = WindowGeometry.bestScreen(for: current, screens: screens) else { throw ToolError("No display found.") }
+        let key = CFHash(window)
+        let previous = savedFrames[key].flatMap { CFEqual($0.element, window) ? $0 : nil }
+        var target = layout.frame(in: screens[index])
+        if layout == .restore {
+            guard let previous else { throw ToolError("No original frame saved for this window.") }
+            target = WindowGeometry.visibleRestore(previous.original, screens: screens)
+        }
+        guard applyFrame(target, to: window, screens: screens) else {
+            _ = applyFrame(current, to: window, screens: screens)
+            throw ToolError("This app restricted the window size or position.")
+        }
+        if layout == .restore { savedFrames.removeValue(forKey: key) }
+        else if previous == nil {
+            if savedFrames.count >= 100 { savedFrames.removeAll() }
+            savedFrames[key] = SavedFrame(element: window, original: current)
+        }
+    }
+
     private func fillOrRestore(_ window: AXUIElement) {
         guard let current = frame(window), let primary = NSScreen.screens.first else { return }
         let key = CFHash(window)

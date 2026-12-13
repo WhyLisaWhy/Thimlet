@@ -3,6 +3,7 @@ import Foundation
     static func main() {
         do {
             try runBehaviorChecks()
+            try runWorkspaceChecks()
             #if FILE_CHECKS
             try runFileOperationChecks()
             #endif

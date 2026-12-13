@@ -1,5 +1,21 @@
 # Architecture
 
+## Desktop tools in 0.10.0
+
+SettingsWindow builds the sidebar and search index from native controls. QuickActions
+shares action IDs between the palette, menu favorites and Carbon hot keys. The
+AppController routes commands and owns the optional menu divider. System appearance
+comes from AppKit. Keep Awake runs independently of the background feature switch.
+
+Collections holds transient clipboard data and shelf URLs. Clipboard capture is opt-in.
+Exclusions are best effort. Never include either collection in diagnostics.
+FileTools presents previews and holds a single in-memory undo plan.
+WorkspaceTools checks file identity and destination conflicts, compares duplicate
+candidates by size, digest and contents, and exports image copies. Undo can skip
+conflicts and cannot restore deleted files. There is no persistent undo journal.
+
+## Application structure
+
 Thimlet is a native AppKit application, built with SwiftPM, using Apple's
 frameworks and the pinned Sparkle updater. `ThimletCore` owns streaming file operations, the stable
 36-action Services catalog, geometry/timing policies, preference ownership, and
@@ -10,6 +26,16 @@ AppKit, Finder scripting, Accessibility, Vision, and system preferences.
 on a fresh profile, and launch at login requires an explicit user choice.
 `BackgroundRuntime` owns event handling, timer work, and conflict detection;
 `ScreenshotWatcher` uses bounded retries for incomplete captures.
+
+`KeepAwakeController` separately owns one temporary IOKit
+`PreventUserIdleSystemSleep` assertion. A continuous clock includes time spent
+asleep; a common-mode timer and wake notification refresh the countdown and
+release expired sessions. Timed assertions also have an OS-enforced release
+timeout if the UI thread is delayed. Display sleep, locking, and explicit sleep
+remain available. Sessions are never persisted. Settings and menus share the
+controller; while active the menu icon is temporarily shown without changing
+the saved visibility preference. Stop, controller destruction, and termination
+release the assertion.
 
 `ServicesProvider` validates inputs and owns a serial I/O queue. Completion and
 UI updates return to MainActor after decrementing the queued-job count. Clipboard

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build-checks .cache/module
 export CLANG_MODULE_CACHE_PATH="$PWD/.cache/module"
-checks=(Tests/BehaviorChecks.swift Tests/TestMain.swift)
+checks=(Tests/WorkspaceChecks.swift Tests/BehaviorChecks.swift Tests/TestMain.swift)
 flags=(-D CORE_CHECKS)
 if [[ -f Tests/ThimletCoreTests/FileOperationsChecks.swift ]]; then
   checks+=(Tests/ThimletCoreTests/FileOperationsChecks.swift)
