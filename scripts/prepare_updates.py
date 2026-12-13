@@ -33,7 +33,6 @@ def prepare(archives, output, tools, account):
         if not match or match[1] in seen:
             raise ValueError('Supply one archive for each distinct supported architecture at VERSION')
         seen.add(match[1])
-        check_archive(archive, match[1])
         validated.append((archive.resolve(), match[1]))
     if not validated or len(validated) > 2:
         raise ValueError('Supply one or two architecture archives')
@@ -41,9 +40,14 @@ def prepare(archives, output, tools, account):
     with tempfile.TemporaryDirectory(prefix='.Thimlet-updates-', dir=output.parent) as folder:
         stage = Path(folder)
         feeds = stage / 'feeds'; feeds.mkdir()
+        checked = []
         for archive, arch in validated:
             work = stage / arch; work.mkdir()
             shutil.copyfile(archive, work / archive.name)
+            shutil.copyfile(archive.with_suffix('.zip.sha256'), work / (archive.name + '.sha256'))
+            check_archive(work / archive.name, arch, release=True)
+            checked.append((work, arch))
+        for work, arch in checked:
             feed = feeds / f'appcast-{arch}.xml'
             subprocess.run([str(tools / 'generate_appcast'), '--account', account, '--maximum-deltas', '0',
                             '--download-url-prefix', release_url, '-o', str(feed), str(work)], check=True)

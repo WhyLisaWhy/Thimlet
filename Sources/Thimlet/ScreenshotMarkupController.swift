@@ -8,7 +8,7 @@ import ThimletCore
 @MainActor
 final class ScreenshotMarkupController {
     private let report: (String) -> Void
-    private var running = false
+    private(set) var running = false
     private var observer: AXObserver?
     private var application: AXUIElement?
     private var processID: pid_t?

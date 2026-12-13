@@ -30,7 +30,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     private(set) lazy var keepAwake = KeepAwakeController(changed: { [weak self] in self?.keepAwakeChanged() })
     private(set) lazy var updates = UpdateController(isBusy: { [weak self] in self?.isBusy ?? false }, changed: { [weak self] in self?.settingsWindow?.refresh() })
 
-    init(defaults: UserDefaults = .standard) {
+    private let trusted: () -> Bool
+    init(defaults: UserDefaults = .standard, trusted: @escaping () -> Bool = { AXIsProcessTrusted() }) {
+        self.trusted = trusted
         self.defaults = defaults
         super.init()
     }
@@ -39,14 +41,23 @@ final class AppController: NSObject, NSApplicationDelegate {
     var screenshotFolder: URL {
         defaults.string(forKey: "screenshotFolder").map { URL(fileURLWithPath: $0, isDirectory: true) } ?? ScreenshotWatcher.defaultFolder
     }
-    var hasAccessibility: Bool { AXIsProcessTrusted() }
+    var hasAccessibility: Bool { trusted() }
+    var blockedFeatures: [RuntimeFeature: BackgroundRuntime.Blocker] { runtime?.blocked ?? [:] }
+    var runningFeatures: Set<RuntimeFeature> { runtime?.cachedFeatures ?? [] }
+
+    func applicationDidBecomeActive(_ notification: Notification) { refreshPermissions() }
+
+    func refreshPermissions() {
+        if isRunning { runtime.refreshPermissions() }
+        settingsWindow?.refresh()
+    }
     var loginEnabled: Bool { SMAppService.mainApp.status == .enabled }
     var pendingServiceJobs: Int { services?.pendingJobCount ?? 0 }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: ["historyLimit": 25, "historyMinutes": 60, "excludedApps": "com.1password.1password, com.bitwarden.desktop, com.apple.Passwords"])
         defaults.register(defaults: Dictionary(uniqueKeysWithValues: RuntimeFeature.allCases.map { ($0.rawValue, true) }).merging(["showMenuIcon": false, "backgroundEnabled": false]) { _, new in new })
-        runtime = BackgroundRuntime(features: { [weak self] in self?.enabledFeatures ?? [] }, report: { [weak self] in self?.report($0) }, createFinderFile: { [weak self] in self?.createFinderFile() }, pausedForConflict: { [weak self] in self?.runtimePaused() })
+        runtime = BackgroundRuntime(features: { [weak self] in self?.enabledFeatures ?? [] }, report: { [weak self] in self?.report($0) }, createFinderFile: { [weak self] in self?.createFinderFile() }, pausedForConflict: { [weak self] in self?.runtimePaused() }, trusted: trusted)
         services = ServicesProvider(finder: finder, preferences: preferences, report: { [weak self] in self?.report($0) }, acceptsNewActions: { [weak self] in self?.updates.isPreparingToInstall != true })
         NSApplication.shared.servicesProvider = services
         NSUpdateDynamicServices()
@@ -95,6 +106,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             do {
                 try runtime.start(screenshotFolder: screenshotFolder)
                 isRunning = true; defaults.set(true, forKey: "backgroundEnabled")
+                status = runtime.summary
             } catch {
                 isRunning = false; defaults.set(false, forKey: "backgroundEnabled")
                 report(error.localizedDescription)
@@ -358,7 +370,9 @@ extension AppController {
         Thimlet \(version)
         macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
         Accessibility granted: \(hasAccessibility)
-        Background active: \(isRunning)
+        Background enabled: \(isRunning)
+        Running tools: \(runningFeatures.count)
+        Blocked tools: \(blockedFeatures.count)
         Enabled background tools: \(enabledFeatures.count)
         Automatic updates: \(updates.automaticChecks)
         Active file work: \(isBusy)

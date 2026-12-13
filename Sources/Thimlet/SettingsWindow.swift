@@ -52,6 +52,8 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
     private let symbols = ["house","star","folder","macwindow","doc.on.clipboard","camera","cup.and.saucer","folder.badge.gearshape","square.grid.2x2","keyboard","lock.shield","gearshape","info.circle"]
 
     private unowned let controller: AppController
+    private var featureStates: [RuntimeFeature: NSTextField] = [:]
+    private let attention = NSButton(title: "Review Permissions", target: nil, action: nil)
     private var featureButtons: [RuntimeFeature: NSButton] = [:]
     private var systemButtons: [SystemTweak: NSButton] = [:]
     private var systemDescriptions: [SystemTweak: NSTextField] = [:]
@@ -122,6 +124,9 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
             button.identifier = NSUserInterfaceItemIdentifier(feature.rawValue); featureButtons[feature] = button
             let stack = groups[categories[feature]!]!
             stack.addArrangedSubview(button); addDescription(feature.detail, to: stack)
+            let state = addDescription("Paused", to: stack)
+            state.identifier = .init("state." + feature.rawValue)
+            featureStates[feature] = state
         }
         let windows = groups["Windows"]!
         section("Snap the last active window", in: windows)
@@ -160,9 +165,11 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
         section("Permissions", in: setup); setup.addArrangedSubview(permissionLabel)
         permissionLabel.widthAnchor.constraint(equalTo: setup.widthAnchor).isActive = true
         setup.addArrangedSubview(NSButton(title: "Open Accessibility Settings", target: self, action: #selector(openAccessibility)))
+        setup.addArrangedSubview(NSButton(title: "Open Input Monitoring", target: self, action: #selector(openInput)))
+        setup.addArrangedSubview(NSButton(title: "Choose screenshots folder…", target: self, action: #selector(chooseFolder)))
         setup.addArrangedSubview(NSButton(title: "Check Finder Automation", target: self, action: #selector(checkFinder)))
         setup.addArrangedSubview(NSButton(title: "Refresh permission status", target: self, action: #selector(refreshClicked)))
-        addDescription("macOS asks for Finder Automation when you first use a Finder action. If keyboard or mouse handling is denied, allow Thimlet in Input Monitoring too. These permissions must be granted in the normal macOS dialogs.", to: setup)
+        addDescription("If Accessibility already looks enabled after an update, remove the old entry and add the current Thimlet.app. Return here to retry automatically. Check Input Monitoring only if keyboard or mouse access fails. Finder asks for Automation when first used.", to: setup)
         let shots = groups["Screenshots"]!
         section("Screenshots folder", in: shots); shots.addArrangedSubview(folderLabel)
         folderLabel.widthAnchor.constraint(equalTo: shots.widthAnchor).isActive = true
@@ -248,7 +255,19 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
         updateStatus.stringValue = controller.updates.status
         master.state = controller.isRunning ? .on : .off
         statusLabel.stringValue = controller.status + (controller.pendingServiceJobs > 0 ? "  File jobs pending: \(controller.pendingServiceJobs)." : "")
-        statusLabel.textColor = controller.isRunning ? .systemGreen : .secondaryLabelColor
+        let blocked = controller.blockedFeatures
+        attention.isHidden = blocked.isEmpty || tabs.selectedTabViewItem?.label == "Setup"
+        statusLabel.textColor = !blocked.isEmpty ? .labelColor : controller.isRunning ? .systemGreen : .secondaryLabelColor
+        for (feature, label) in featureStates {
+            if let issue = blocked[feature] {
+                label.stringValue = "Needs " + issue.rawValue + " • See Setup"
+            } else if controller.runningFeatures.contains(feature) {
+                label.stringValue = feature == .newFinderFile ? "Shortcut active • Finder Automation: " + controller.finderStatus : "Running"
+            } else {
+                label.stringValue = controller.enabledFeatures.contains(feature) ? "Paused" : "Off"
+            }
+            label.textColor = blocked[feature] == nil ? .secondaryLabelColor : .labelColor
+        }
         for (feature, button) in featureButtons { button.state = controller.defaults.bool(forKey: feature.rawValue) ? .on : .off }
         for (tweak, button) in systemButtons {
             let state = controller.preferences.currentState(for: tweak); button.state = state.isEnabled == true ? .on : .off; button.isEnabled = state.isAvailable
@@ -259,6 +278,12 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
         let access = controller.hasAccessibility ? "allowed" : "needed for window, Dock, Finder shortcut and Markup tools"
         let input = CGPreflightListenEventAccess() ? "allowed" : "not granted"
         permissionLabel.stringValue = "Accessibility: \(access)\nInput Monitoring: \(input)\nFinder Automation: \(controller.finderStatus)"
+        if !blocked.isEmpty {
+            let details = RuntimeFeature.allCases.compactMap { feature in
+                blocked[feature].map { feature.title + " — needs " + $0.rawValue }
+            }
+            permissionLabel.stringValue += "\n\n" + details.joined(separator: "\n")
+        }
         folderLabel.stringValue = controller.screenshotFolder.path
         buildSearchIndex()
     }
@@ -293,9 +318,17 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
     @objc private func toggleIcon() { controller.setMenuVisible(icon.state == .on) }
     @objc private func toggleLogin() { controller.setLoginEnabled(login.state == .on) }
     @objc private func restoreSystem() { controller.restoreSystemChanges() }
+    @objc private func openInput() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
+    }
+    @objc private func reviewPermissions() {
+        search.stringValue = ""
+        filter()
+        navigate("Setup")
+    }
     @objc private func openAccessibility() { controller.openAccessibility() }
     @objc private func checkFinder() { controller.testFinder(); refresh() }
-    @objc private func refreshClicked() { controller.preferences.invalidateCache(); refresh() }
+    @objc private func refreshClicked() { controller.preferences.invalidateCache(); controller.refreshPermissions() }
     @objc private func chooseFolder() { controller.chooseScreenshotFolder() }
     @objc private func runService() {
         let index = actionPicker.indexOfSelectedItem
@@ -329,11 +362,12 @@ extension SettingsWindow {
         let main = NSStackView(); main.orientation = .vertical; main.alignment = .leading; main.spacing = 8
         heading.font = .systemFont(ofSize: 26, weight: .bold)
         master.target = self; master.action = #selector(toggleMaster)
+        attention.target = self; attention.action = #selector(reviewPermissions)
         let header = NSStackView(views: [heading, NSView(), master])
         statusLabel.font = .systemFont(ofSize: 12); statusLabel.maximumNumberOfLines = 2
         tabs.tabViewType = .noTabsNoBorder; tabs.drawsBackground = false
         let rule = NSBox(); rule.boxType = .separator
-        for item in [header, statusLabel, rule, tabs] as [NSView] {
+        for item in [header, statusLabel, attention, rule, tabs] as [NSView] {
             main.addArrangedSubview(item); item.widthAnchor.constraint(equalTo: main.widthAnchor).isActive = true
         }
         tabs.setContentHuggingPriority(.defaultLow, for: .vertical)
@@ -367,6 +401,7 @@ extension SettingsWindow {
         if let title = tabViewItem?.label { markSelected(title) }
     }
     private func markSelected(_ title: String) {
+        attention.isHidden = controller.blockedFeatures.isEmpty || title == "Setup"
         heading.stringValue = title
         for (page, button) in nav { button.state = page == title ? .on : .off }
     }

@@ -6,8 +6,8 @@ import AppKit
         let board = NSPasteboard(name: .init("Thimlet-RuntimeTimerChecks-\(UUID().uuidString)"))
         defer { board.releaseGlobally() }
         var now: TimeInterval = 0
-        let runtime = BackgroundRuntime(features: { [.clearClipboard] }, report: { _ in },
-            createFinderFile: {}, pausedForConflict: {}, clipboard: board, uptime: { now })
+        let runtime = BackgroundRuntime(features: { [.clearClipboard, .fillWindows] }, report: { _ in },
+            createFinderFile: {}, pausedForConflict: {}, trusted: { false }, clipboard: board, uptime: { now })
         defer { runtime.stop() }
         do {
             for mode in [RunLoop.Mode.modalPanel, .eventTracking] {
@@ -16,6 +16,11 @@ import AppKit
                 board.clearContents()
                 guard board.setString("disposable clipboard fixture", forType: .string) else { throw AppFailure(message: "Could not seed isolated pasteboard") }
                 try runtime.start(screenshotFolder: FileManager.default.temporaryDirectory)
+                guard runtime.blocked[.fillWindows] == .accessibility, runtime.cachedFeatures == [.clearClipboard] else {
+                    throw AppFailure(message: "Blocked window control affected the clipboard")
+                }
+                now = 55
+                runtime.refreshPermissions()
                 now = 61
                 let deadline = Date().addingTimeInterval(0.9)
                 // Exercise the actual timer in the modes used by native modal

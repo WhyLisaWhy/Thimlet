@@ -18,6 +18,15 @@ app/OS user agent; the app sends no file contents, account tokens, or usage anal
 The feeds and downloads are public. Use **View releases on GitHub…** for
 manual downloads and release notes. Thimlet does not need a GitHub token.
 
+## Background permissions after an upgrade
+
+On launch, including after an update, Thimlet restores the saved master switch
+and starts available tools. A missing permission pauses only the affected tools.
+Use **Review Permissions** for the blocked tools and their controls. If macOS shows
+a stale Accessibility entry, remove it and add the current Thimlet.app. Return to
+the app or use **Refresh permission status**. A manual pause remains in effect.
+A running Finder shortcut may still need Automation permission on first use.
+
 ## Preparing a release locally
 
 1. Update `VERSION`, increment `BUILD_NUMBER`, run `bash scripts/test-all.sh`, and build both native CPU
@@ -40,8 +49,7 @@ manual downloads and release notes. Thimlet does not need a GitHub token.
    the app's key, then signs a separate feed per CPU. It does not upload, commit,
    tag, publish a release, or alter repository visibility. Supply a fresh output
    path each time. Never edit a signed XML file after generation.
-4. For an explicitly authorized release, upload those exact ZIPs and checksums to
-   tag `v<VERSION>`. Then replace `updates/appcast-arm64.xml` and
+4. For an explicitly authorized release, use the [guarded publication helper](releasing.md#public-release-checks) to upload those exact ZIPs and checksums to tag `v<VERSION>`. Then replace `updates/appcast-arm64.xml` and
    `updates/appcast-x86_64.xml` with the corresponding signed files and commit/push
    them to `main`. Upload binaries before advertising them in the feed.
    A prerelease enters the updater only when deliberately put into these feeds;

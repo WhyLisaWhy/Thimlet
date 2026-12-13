@@ -40,7 +40,18 @@ final class BackgroundRuntime {
     private let clipboard: NSPasteboard
     private let uptime: () -> TimeInterval
     private var clipboardExpiry: ClipboardExpiry
-    private var cachedFeatures: Set<RuntimeFeature> = []
+    enum Blocker: String {
+        case accessibility = "Accessibility"
+        case input = "Keyboard and mouse access"
+        case folder = "Screenshots folder"
+    }
+    private(set) var blocked: [RuntimeFeature: Blocker] = [:]
+    private(set) var cachedFeatures: Set<RuntimeFeature> = []
+    private let trusted: () -> Bool
+    private let inputFeatures: Set<RuntimeFeature> = [.fillWindows, .minimizeDock, .newFinderFile]
+    private var lastTrust = false
+    private var folder: URL?
+    private var requested: Set<RuntimeFeature> = []
     private var modifiedSystemAXTimeout = false
     private let systemWideElement = AXUIElementCreateSystemWide()
     private struct SavedFrame { let element: AXUIElement; let original: CGRect }
@@ -50,11 +61,14 @@ final class BackgroundRuntime {
     private var suppressedKeyUp = false
     private var conflictPolicy = RuntimeConflictPolicy()
     private var active: Bool { conflictPolicy.isActive }
-    private lazy var screenshots = ScreenshotWatcher(report: report)
+    private lazy var screenshots = ScreenshotWatcher(invalidated: { [weak self] in
+        self?.cachedFeatures.remove(.copyScreenshots)
+        self?.blocked[.copyScreenshots] = .folder
+    }, report: report)
     private lazy var markup = ScreenshotMarkupController(report: report)
     init(features: @escaping () -> Set<RuntimeFeature>, report: @escaping (String) -> Void, createFinderFile: @escaping () -> Void, pausedForConflict: @escaping () -> Void,
-         clipboard: NSPasteboard = .general, uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
-        self.features = features; self.report = report; self.createFinderFile = createFinderFile
+         trusted: @escaping () -> Bool = { AXIsProcessTrusted() }, clipboard: NSPasteboard = .general, uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.trusted = trusted; self.features = features; self.report = report; self.createFinderFile = createFinderFile
         self.pausedForConflict = pausedForConflict
         self.clipboard = clipboard; self.uptime = uptime
         clipboardExpiry = ClipboardExpiry(changeCount: clipboard.changeCount, now: uptime())
@@ -62,43 +76,37 @@ final class BackgroundRuntime {
     func start(screenshotFolder: URL) throws {
         stop()
         let enabled = features()
-        cachedFeatures = enabled
-        if enabled.contains(where: { $0.needsAccessibility }) && !AXIsProcessTrusted() {
-            throw AppFailure(message: "Allow Thimlet in System Settings → Privacy & Security → Accessibility, then enable it here.")
-        }
         if !conflictPolicy.start(conflictRunning: !NSRunningApplication.runningApplications(withBundleIdentifier: "com.sindresorhus.Supercharge").isEmpty) {
             throw AppFailure(message: "Supercharge is running. Quit it before enabling Thimlet background features to avoid conflicting controls.")
         }
-        do {
-            if !enabled.isDisjoint(with: [.fillWindows, .minimizeDock, .newFinderFile]) { try startEventTap(for: enabled) }
-            if enabled.contains(.copyScreenshots) { try screenshots.start(folder: screenshotFolder) }
-            if enabled.contains(.screenshotMarkup) { markup.start() }
-            clipboardExpiry = ClipboardExpiry(changeCount: clipboard.changeCount, now: uptime())
-            // Dedicated predictable fallback conflict check (2s, small tolerance)
-            // separate from feature timers; Workspace notifications handle normal launches immediately.
-            let conflict = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.checkConflict() } }
-            conflict.tolerance = 0.2
-            conflictTimer = conflict
-            RunLoop.main.add(conflict, forMode: .common)
-            if enabled.contains(.clearClipboard) || enabled.contains(.screenshotMarkup) {
-                let interval: TimeInterval = enabled.contains(.clearClipboard) ? 0.5 : 2.0
-                let heartbeat = Timer(timeInterval: interval, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
-                heartbeat.tolerance = interval * 0.25
-                timer = heartbeat
-                RunLoop.main.add(heartbeat, forMode: .common)
+        requested = enabled
+        folder = screenshotFolder
+        if enabled.contains(.clearClipboard) { cachedFeatures.insert(.clearClipboard) }
+        refreshPermissions()
+        clipboardExpiry = ClipboardExpiry(changeCount: clipboard.changeCount, now: uptime())
+        // Dedicated predictable fallback conflict check (2s, small tolerance)
+        // separate from feature timers; Workspace notifications handle normal launches immediately.
+        let conflict = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.checkConflict(); self?.checkPermissionChange() } }
+        conflict.tolerance = 0.2
+        conflictTimer = conflict
+        RunLoop.main.add(conflict, forMode: .common)
+        if enabled.contains(.clearClipboard) || enabled.contains(.screenshotMarkup) {
+            let interval: TimeInterval = enabled.contains(.clearClipboard) ? 0.5 : 2.0
+            let heartbeat = Timer(timeInterval: interval, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+            heartbeat.tolerance = interval * 0.25
+            timer = heartbeat
+            RunLoop.main.add(heartbeat, forMode: .common)
+        }
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clearForSleep() } })
+        observers.append(DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clearForSleep() } })
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                      self.conflictPolicy.applicationLaunched(bundle: app.bundleIdentifier) else { return }
+                self.stop(); self.pausedForConflict()
+                self.report("Thimlet paused because Supercharge launched. Quit one utility before enabling the other.")
             }
-            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clearForSleep() } })
-            observers.append(DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clearForSleep() } })
-            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
-                MainActor.assumeIsolated {
-                    guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                          self.conflictPolicy.applicationLaunched(bundle: app.bundleIdentifier) else { return }
-                    self.stop(); self.pausedForConflict()
-                    self.report("Thimlet paused because Supercharge launched. Quit one utility before enabling the other.")
-                }
-            })
-            report("Thimlet is running.")
-        } catch { stop(); throw error }
+        })
     }
     func stop() {
         conflictPolicy.stop(); timer?.invalidate(); timer = nil
@@ -106,6 +114,68 @@ final class BackgroundRuntime {
         screenshots.stop(); markup.stop()
         for token in observers { NSWorkspace.shared.notificationCenter.removeObserver(token); DistributedNotificationCenter.default().removeObserver(token) }
         observers.removeAll()
+        stopInput()
+        cachedFeatures.removeAll()
+        blocked.removeAll()
+        requested.removeAll()
+        folder = nil
+    }
+
+    private func checkPermissionChange() {
+        guard active, requested.contains(where: { $0.needsAccessibility }),
+              trusted() != lastTrust else { return }
+        refreshPermissions()
+    }
+
+    // Retry only unavailable services. A permission refresh must not reset clipboard
+    // expiry, rescan a working folder or interrupt a click already in progress.
+    func refreshPermissions() {
+        guard active else { return }
+        let previous = blocked
+        lastTrust = trusted()
+        let protected = requested.filter { $0.needsAccessibility }
+        if !lastTrust {
+            if tap != nil { stopInput() }
+            if cachedFeatures.contains(.screenshotMarkup) { markup.stop() }
+            cachedFeatures.subtract(protected)
+            for feature in protected { blocked[feature] = .accessibility }
+        } else {
+            let input = requested.intersection(inputFeatures)
+            if !input.isEmpty && tap == nil {
+                do {
+                    try startEventTap(for: input)
+                    cachedFeatures.formUnion(input)
+                    for feature in input { blocked[feature] = nil }
+                } catch {
+                    stopInput()
+                    for feature in input { blocked[feature] = .input }
+                }
+            }
+            if requested.contains(.screenshotMarkup), !cachedFeatures.contains(.screenshotMarkup) {
+                markup.start()
+                if markup.running {
+                    cachedFeatures.insert(.screenshotMarkup)
+                    blocked[.screenshotMarkup] = nil
+                } else { blocked[.screenshotMarkup] = .accessibility }
+            }
+        }
+        if requested.contains(.copyScreenshots), !cachedFeatures.contains(.copyScreenshots), let folder {
+            do {
+                try screenshots.start(folder: folder)
+                cachedFeatures.insert(.copyScreenshots)
+                blocked[.copyScreenshots] = nil
+            } catch { blocked[.copyScreenshots] = .folder }
+        }
+        if previous != blocked { report(summary) }
+    }
+
+    var summary: String {
+        if requested.isEmpty { return "Enabled. Select a background feature to start." }
+        if blocked.isEmpty { return "Thimlet is running." }
+        return "\(cachedFeatures.count) of \(requested.count) background tools running. Check Setup for the rest."
+    }
+
+    private func stopInput() {
         if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }
         if let tapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), tapSource, .commonModes) }
         if modifiedSystemAXTimeout {

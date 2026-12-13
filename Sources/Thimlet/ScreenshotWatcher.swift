@@ -40,7 +40,10 @@ final class ScreenshotWatcher {
     private let maximumCandidates = 128
     private let report: (String) -> Void
     private let clipboard: NSPasteboard
-    init(clipboard: NSPasteboard = .general, report: @escaping (String) -> Void) { self.clipboard = clipboard; self.report = report }
+    private let invalidated: () -> Void
+    init(clipboard: NSPasteboard = .general, invalidated: @escaping () -> Void = {}, report: @escaping (String) -> Void) {
+        self.clipboard = clipboard; self.report = report; self.invalidated = invalidated
+    }
 
     static var defaultFolder: URL {
         let custom = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location")
@@ -58,7 +61,7 @@ final class ScreenshotWatcher {
         watcher.setEventHandler { [weak self] in
             guard let self, self.generation == token else { return }
             if self.source?.data.contains(.delete) == true || self.source?.data.contains(.rename) == true {
-                self.report("The screenshots folder moved. Choose its new location in Settings."); self.stop(); return
+                self.invalidated(); self.report("The screenshots folder moved. Choose its new location in Settings."); self.stop(); return
             }
             self.scheduled?.cancel()
             let work = DispatchWorkItem { [weak self] in self?.scan(folder: folder, token: token) }

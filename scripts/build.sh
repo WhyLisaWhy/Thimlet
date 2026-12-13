@@ -12,9 +12,27 @@ if [[ -e "$output" || -L "$output" || -e "$output.sha256" || -L "$output.sha256"
   exit 1
 fi
 identity="${SIGN_IDENTITY:--}"
+sign_args=(--identity "$identity")
+# Local checkout only. Clean exports and CI have no private signing identity.
+if [[ -z "${SIGN_IDENTITY:-}" && -e .git ]]; then
+  if fingerprint=$(git config --local --get thimlet.selfSignedIdentity); then
+    [[ "$fingerprint" =~ ^[a-fA-F0-9]{40}$ ]] || { echo "Invalid Thimlet signing fingerprint" >&2; exit 1; }
+    sign_args=(--self-signed "$fingerprint")
+  elif [[ $? != 1 ]]; then
+    echo "Cannot read signing configuration" >&2
+    exit 1
+  fi
+fi
 if [[ -n "${NOTARY_PROFILE:-}" && "$identity" == - ]]; then
   echo "Notarization requires an explicitly supplied signing identity" >&2
   exit 1
+fi
+if [[ "${THIMLET_RELEASE:-0}" == 1 ]]; then
+  pinned=$(python3 -c 'import sys; sys.path.insert(0, "scripts"); from release_identity import SIGNER; print(SIGNER)')
+  if [[ "${sign_args[0]}" != --self-signed || "$(echo "${sign_args[1]}" | tr '[:lower:]' '[:upper:]')" != "$pinned" ]]; then
+    echo "Public release requires the pinned Thimlet signing identity" >&2
+    exit 1
+  fi
 fi
 stage=$(mktemp -d /private/tmp/Thimlet-build.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
@@ -58,7 +76,10 @@ swiftc -O -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources
 "$stage/make-icon" "$staged_app/Contents/Resources/AppIcon.icns"
 framework=$(python3 scripts/locate_sparkle.py "$stage/build")
 python3 scripts/make_bundle.py --executable "$executable" --catalog "$stage/catalog.json" --output "$staged_app" --arch "$arch" --framework "$framework"
-python3 scripts/sign_bundle.py "$staged_app" --identity "$identity"
+python3 scripts/sign_bundle.py "$staged_app" "${sign_args[@]}"
+if [[ "${THIMLET_RELEASE:-0}" == 1 ]]; then
+  python3 -c 'import sys; sys.path.insert(0, "scripts"); from release_identity import verify_release_identity; verify_release_identity(sys.argv[1])' "$staged_app"
+fi
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   ditto -c -k --keepParent "$staged_app" "$stage/notary.zip"
   xcrun notarytool submit "$stage/notary.zip" --keychain-profile "$NOTARY_PROFILE" --wait

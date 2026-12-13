@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.3 — Preview
+
+- Keep available background tools running when Accessibility, input access or the screenshots folder is unavailable.
+- Show which tools need attention in Setup. Retry blocked tools when Thimlet becomes active and respect a manual pause.
+- Use a consistent self-signed identity across releases. The first upgrade from an ad-hoc build may require fresh Accessibility approval. If macOS shows a stale entry, remove it and add the installed Thimlet.app again.
+- Check both archives against the pinned certificate before publication and verify the signer before preparing update feeds.
+
+Versions 0.10.1 and 0.10.2 were local test builds.
+
 ## 0.10.0 — Preview
 
 - Search Settings and Quick Actions, pin favorites, assign global shortcuts and organize menu bar icons with a divider.

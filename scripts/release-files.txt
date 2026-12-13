@@ -95,3 +95,7 @@ site/media/search.gif
 site/media/search.png
 site/media/tour.gif
 site/media/windows.png
+Tests/SigningContinuity.py
+scripts/release_identity.py
+scripts/public_release.py
+docs/permission-upgrade-test.md

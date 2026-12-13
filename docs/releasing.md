@@ -37,9 +37,73 @@ is structural; native validation additionally executes the app's CLI probes.
 Each ZIP is extracted with `ditto`, its modes and bundle signature are checked,
 and its SHA-256 sidecar is verified. No installed app is replaced.
 
+## Public release checks
+
+Use the pinned checkout and a fresh output directory for each approved release.
+
+```sh
+THIMLET_RELEASE=1 ARCH=arm64 bash scripts/build.sh
+THIMLET_RELEASE=1 ARCH=x86_64 bash scripts/build.sh
+python3 scripts/public_release.py dist
+```
+
+The last command checks both ZIPs without uploading. The release builder,
+public release helper and signed-feed preparation require the pinned identity.
+The helper checks the full certificate SHA-256, designated requirement, signatures,
+checksums and app metadata on private staged copies. For an explicitly approved
+publication, push the matching source tag first, then use
+`python3 scripts/public_release.py dist --publish-with-notes NOTES_FILE` with
+reviewed notes. Direct GitHub uploads bypass local checks. Do not use them.
+Review any certificate rotation separately and repeat the
+[permission upgrade test](permission-upgrade-test.md).
+
+Keep the encrypted PKCS#12 backup and its passphrase separate. Preserve an
+independent backup before moving Macs. The file contains a private key and
+must never be distributed with the app. On a replacement Mac, import the
+identity into the login Keychain using Keychain Access or a compatible PKCS#12
+tool. Verify the certificate fingerprint before configuring the checkout.
+If macOS cannot import an AES-encrypted PKCS#12 directly, use OpenSSL 3 or
+later on a trusted offline Mac for conversion. Never write plaintext keys.
+The Sparkle archive key has its own backup process.
+
 ## Signing
 
-Default: `codesign --sign -` (ad-hoc). Label these assets **not notarized**.
+### Reusable local identity
+
+This checkout can select a self-signed code-signing identity by its public
+certificate fingerprint. Keep the private key in the login Keychain. Only build
+reviewed source in a checkout configured to use a release key. Before changing Macs,
+back up the identity securely with Keychain Access, separately from the Sparkle key.
+Do not commit a private key or add a system-wide trust exception.
+
+```sh
+git config --local thimlet.selfSignedIdentity "FINGERPRINT"
+```
+
+Replace the placeholder with the certificate's 40 hexadecimal SHA-1 fingerprint
+from `security find-identity -p codesigning`. This selects the certificate, not the
+signature digest algorithm. Build both architectures using the normal commands above.
+If the configured identity is unavailable, signing fails. An explicit `SIGN_IDENTITY`
+takes precedence. Check the local setting again after cloning or exporting source.
+Do not ship an ad-hoc fallback by mistake.
+
+Label these builds **self-signed and not notarized**. The first transition from
+ad-hoc signing can require fresh permission approval. After that, compare two
+extracted versions before release.
+
+```sh
+python3 Tests/SigningContinuity.py old/Thimlet.app new/Thimlet.app "$(git config --local --get thimlet.selfSignedIdentity)"
+```
+
+The check verifies bundle signatures, distinct code hashes, increasing build numbers
+and mutual signing requirements. It cannot establish permission retention. On a
+separate test Mac, approve the first build, update in place, then verify Accessibility
+in Setup and enable the background tools. Keep Sparkle feed and archive signing
+unchanged. A self-signed certificate does not confer Apple developer trust.
+
+### Other build modes
+
+Without a configured identity, builds use `codesign --sign -` (ad-hoc). Label these assets **not notarized**.
 An ad-hoc signature verifies integrity, not developer identity. See Apple's
 [Developer ID overview](https://developer.apple.com/developer-id/).
 

@@ -74,7 +74,7 @@ private final class ReadProbe: @unchecked Sendable {
         }
         defaults.register(defaults: ["screenshotFolder": directory.path])
         try expect(defaults.persistentDomain(forName: domain) == nil, "Profile was not fresh")
-        let controller = AppController(defaults: defaults)
+        let controller = AppController(defaults: defaults, trusted: { false })
         controller.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
         defer { controller.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification)) }
         try expect(!controller.isRunning && !defaults.bool(forKey: "backgroundEnabled"), "Fresh launch enabled background features")
@@ -190,20 +190,22 @@ private final class ReadProbe: @unchecked Sendable {
         try expect(["File Tools", "Services"].contains(tabs.selectedTabViewItem?.label ?? ""), "Settings search did not find the hash tools")
         search.stringValue = ""
         search.delegate?.controlTextDidChange?(Notification(name: NSControl.textDidChangeNotification, object: search))
+        func capture(_ view: NSView, _ name: String) throws {
+            guard let destination = ProcessInfo.processInfo.environment["THIMLET_CAPTURE_DIR"] else { return }
+            let output = URL(fileURLWithPath: destination)
+            view.layoutSubtreeIfNeeded(); view.displayIfNeeded()
+            guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+                throw UICheckFailure(description: "Failed to render \(name)")
+            }
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            guard let png = bitmap.representation(using: .png, properties: [:]) else {
+                throw UICheckFailure(description: "Failed to encode \(name)")
+            }
+            try png.write(to: output.appendingPathComponent(name + ".png"))
+        }
         if let destination = ProcessInfo.processInfo.environment["THIMLET_CAPTURE_DIR"] {
             let output = URL(fileURLWithPath: destination)
             try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-            func capture(_ view: NSView, _ name: String) throws {
-                view.layoutSubtreeIfNeeded(); view.displayIfNeeded()
-                guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
-                    throw UICheckFailure(description: "Failed to render \(name)")
-                }
-                view.cacheDisplay(in: view.bounds, to: bitmap)
-                guard let png = bitmap.representation(using: .png, properties: [:]) else {
-                    throw UICheckFailure(description: "Failed to encode \(name)")
-                }
-                try png.write(to: output.appendingPathComponent(name + ".png"))
-            }
             for (index, page) in tabs.tabViewItems.enumerated() {
                 settings.appearance = NSAppearance(named: index == 3 || index == 7 ? .darkAqua : .aqua)
                 tabs.selectTabViewItem(page)
@@ -261,6 +263,29 @@ private final class ReadProbe: @unchecked Sendable {
             defaults.removeObject(forKey: "hotKeys")
             print("PASS: native hotkey registration, collision rejection and removal")
         }
+
+        guard let master = views(root).compactMap({ $0 as? NSButton }).first(where: { $0.title == "Enable Thimlet" }) else {
+            throw UICheckFailure(description: "Missing master switch")
+        }
+        // Never start the general clipboard timer during the UI test.
+        defaults.set(false, forKey: RuntimeFeature.clearClipboard.rawValue)
+        defaults.set(directory.appendingPathComponent("pendingFolder").path, forKey: "screenshotFolder")
+        master.performClick(nil)
+        try expect(master.state == .on && defaults.bool(forKey: "backgroundEnabled"), "Blocked tools lost the user’s enabled preference")
+        try expect(controller.blockedFeatures[.newFinderFile] == .accessibility && controller.blockedFeatures[.copyScreenshots] == .folder, "Missing per-feature reasons")
+        guard let review = views(root).compactMap({ $0 as? NSButton }).first(where: { $0.title == "Review Permissions" }) else {
+            throw UICheckFailure(description: "Missing recovery button")
+        }
+        review.performClick(nil)
+        try expect(tabs.selectedTabViewItem?.label == "Setup", "Recovery button missed Setup")
+        try capture(root, "permission-recovery")
+        try FileManager.default.createDirectory(at: controller.screenshotFolder, withIntermediateDirectories: false)
+        controller.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+        try expect(controller.runningFeatures == [.copyScreenshots] && controller.blockedFeatures.count == 4, "Folder retry failed or another tool was incorrectly enabled")
+        master.performClick(nil)
+        controller.refreshPermissions()
+        try expect(!controller.isRunning && controller.runningFeatures.isEmpty && controller.blockedFeatures.isEmpty && review.isHidden, "Manual pause was lost")
+        print("PASS: blocked master switch, Setup navigation, automatic folder recovery and manual pause")
 
         controller.startKeepAwake(.untilStopped)
         controller.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))

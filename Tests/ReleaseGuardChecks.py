@@ -13,6 +13,60 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 class ReleaseGuardChecks(unittest.TestCase):
+    def test_public_build_rejects_adhoc_and_other_signers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for identity in ['-', 'Other Identity']:
+                env = dict(os.environ, THIMLET_RELEASE='1', SIGN_IDENTITY=identity)
+                env.pop('NOTARY_PROFILE', None)
+                output = Path(temp) / 'blocked.zip'
+                result = subprocess.run(['bash', ROOT / 'scripts/build.sh', output],
+                                        capture_output=True, text=True, env=env)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('pinned Thimlet signing identity', result.stderr)
+                self.assertFalse(output.exists())
+
+    def test_adhoc_bundle_denied_by_feed_policy(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        self.addCleanup(lambda: sys.path.remove(str(ROOT / 'scripts')))
+        from release_identity import verify_release_identity
+        with tempfile.TemporaryDirectory() as temp:
+            binary = Path(temp) / 'fixture'
+            import shutil
+            shutil.copy('/usr/bin/true', binary)
+            subprocess.run(['codesign', '--force', '--sign', '-', '--identifier',
+                            'local.allen.PersonalBoost', binary], check=True)
+            with self.assertRaises(subprocess.CalledProcessError):
+                verify_release_identity(binary)
+
+    def test_failed_second_archive_stops_upload_and_feed_generation(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        self.addCleanup(lambda: sys.path.remove(str(ROOT / 'scripts')))
+        import public_release
+        import prepare_updates
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            version = (ROOT / 'VERSION').read_text().strip()
+            files = [folder / f'Thimlet-{version}-{arch}.zip' for arch in ('arm64', 'x86_64')]
+            for archive in files:
+                archive.touch()
+                archive.with_suffix('.zip.sha256').touch()
+            def check(candidate, arch, *, release):
+                self.assertTrue(release)
+                self.assertNotIn(candidate, files)
+                if arch == 'x86_64':
+                    raise ValueError('certificate mismatch')
+            public = json.loads((ROOT / 'updates/config.json').read_text())['publicKey']
+            with patch.object(public_release, 'check_archive', side_effect=check), \
+                 patch.object(prepare_updates, 'check_archive', side_effect=check), \
+                 patch.object(subprocess, 'check_output', return_value=public), \
+                 patch.object(subprocess, 'run') as command:
+                with self.assertRaisesRegex(ValueError, 'certificate mismatch'):
+                    public_release.release(folder, folder / 'notes')
+                with self.assertRaisesRegex(ValueError, 'certificate mismatch'):
+                    prepare_updates.prepare(files, folder / 'feeds', folder, 'fixture')
+                command.assert_not_called()
+                self.assertFalse((folder / 'feeds').exists())
+
     def test_draft_lookup_before_github_creates_the_tag(self):
         sys.path.insert(0, str(ROOT / 'scripts'))
         self.addCleanup(lambda: sys.path.remove(str(ROOT / 'scripts')))
