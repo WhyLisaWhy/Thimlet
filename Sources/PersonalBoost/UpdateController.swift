@@ -67,7 +67,7 @@ final class UpdateController: NSObject, SPUUpdaterDelegate {
                 if error.domain == SUSparkleErrorDomain && error.code == SUError.noUpdateError.rawValue {
                     status = "You’re up to date."
                 } else {
-                    status = "Couldn’t check or complete the update. The feed may still be private or unavailable. Try again later, or view releases on GitHub."
+                    status = "Thimlet couldn’t complete the update check or installation. Try again later or choose View releases on GitHub… for a manual download."
                 }
             } else {
                 status = "Update check finished."

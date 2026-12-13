@@ -2,42 +2,30 @@
 
 <img src="assets/branding/Thimlet-icon.png" width="112" alt="Thimlet app icon">
 
-**Everyday tools for your Mac.**
+Thimlet is a free Mac menu bar app for everyday tasks. Compare two files,
+copy a Finder path, paste your latest screenshot, or fill a window without
+entering full screen. Choose the tools you want. No account or subscription required.
 
-Thimlet adds handy tools for files, windows, and screenshots. Choose the ones you
-find useful and leave the rest off. Free to use at home or at work, with no
-Thimlet account or subscription.
+**[Download the 0.9.0 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.0)** · **macOS 14 or later** · Apple Silicon and Intel
 
-**Version 0.9.0 is a preview, still in development.** It needs **macOS 14 or later**.
-The current source has been tested on macOS 27.2.1 with Apple Silicon.
+## Install the preview
 
-## A few things you can do
+Open **Apple menu → About This Mac**. If you see **Chip** with an Apple M-series
+name, choose Apple Silicon. If you see **Processor** with an Intel name, choose Intel.
 
-- **Work with files:** copy a file's path, compare files, organize folders,
-  and read QR codes from images. There are 36 file and text actions to choose from.
-- **Save clicks in Finder:** create a text file with **Option+N** or show hidden files.
-- **Control windows:** use the green button to fill the screen or restore a
-  window, and click the active app's Dock icon to minimize it.
-- **Clear your clipboard:** after 60 seconds without a new copy,
-  or when your Mac sleeps or locks.
-- **Copy screenshots automatically:** have new screenshots ready to paste.
-- **Make small tweaks:** remove the Dock's reveal delay or hide
-  Messages from the Share menu.
+| Your Mac | Download | Verify |
+| --- | --- | --- |
+| Apple Silicon | [Thimlet 0.9.0 ZIP (arm64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-arm64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-arm64.zip.sha256) |
+| Intel | [Thimlet 0.9.0 ZIP (x86_64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-x86_64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.9.0/Thimlet-0.9.0-x86_64.zip.sha256) |
 
-## Download and install
+1. Save the ZIP and its matching SHA-256 file in **Downloads**.
+2. Check the ZIP using the instructions below, then double-click it to extract the app.
+3. Drag **Thimlet.app** to **Applications** and open it from there.
 
-1. Open the [**Thimlet 0.9.0 preview downloads**](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.9.0).
-2. Download the ZIP for your Mac and its matching `.sha256` file.
-3. Check the download using the instructions below, then double-click the ZIP.
-4. Drag **Thimlet.app** into **Applications** and open it.
-
-| Your Mac | ZIP to download |
-| --- | --- |
-| Apple Silicon — an Apple chip | `Thimlet-0.9.0-arm64.zip` |
-| Intel | `Thimlet-0.9.0-x86_64.zip` |
-
-Find your chip in **Apple menu → About This Mac**. See [what has been tested](docs/verification.md)
-for compatibility details.
+**This preview is not notarized by Apple.** A matching checksum confirms that
+the ZIP matches the published file. It does not verify the developer’s identity.
+If macOS blocks the app, review [Apple’s guidance](https://support.apple.com/en-us/102445)
+before deciding whether to open it. A managed Mac may prevent installation.
 
 <details>
 <summary>How to check your download</summary>
@@ -64,24 +52,46 @@ should say **OK**. Otherwise, download both files again before installing.
 
 </details>
 
-**macOS may block this preview because it is not notarized by Apple.** If you trust
-the download, follow [Apple's instructions for opening it](https://support.apple.com/en-us/102445).
-Some work-managed Macs will not allow this.
+## Try a file action first
 
-## Your first few minutes
+You can use the 36 file and text actions while background features are paused.
 
-1. **Setup:** grant the permissions your tools need and choose your screenshots folder.
-   Window controls need Accessibility; Finder actions need Finder Automation.
-   macOS may also request Input Monitoring.
-2. **Tweaks:** choose your background features, then turn on **Enable Thimlet**.
-   They start paused. Switches that change macOS settings work separately.
-3. **Services:** try a file action. To add these actions to macOS menus, enable them
-   in **System Settings → Keyboard → Keyboard Shortcuts → Services**.
+1. Open **Services** in Thimlet and select **Copy Path**.
+2. Click **Run selected action…** and choose a file.
+3. Paste into a text editor. You should see the file’s full path.
 
-Launch at login is optional. If you hide the menu bar icon, reopen Thimlet from Applications.
+To run actions from other apps, enable the ones you want in **System Settings →
+Keyboard → Keyboard Shortcuts → Services**. The actions you see depend on
+what you select.
 
-Avoid overlapping features in other window or keyboard utilities. Thimlet pauses
-its background features while Supercharge is running.
+| What you want to do | Try this in Services |
+| --- | --- |
+| Check two files before deleting a duplicate | **Are Files Identical? (Interactive)** |
+| Share a list of files without sending them | **Copy Folder Tree** |
+| Get a link or text from a QR code in an image | **Scan QR Code** |
+| Check a download against a published hash | **Copy SHA-256 Checksum** |
+| Collect files in one folder and keep the originals | **Combine Contents of Folders** |
+
+## Set up background tools
+
+Background tools start paused. In **Tweaks**, choose your tools and turn on
+**Enable Thimlet**. Use **Setup** to grant only the permissions you need.
+
+| Tool | What it does | What to set up |
+| --- | --- | --- |
+| Finder shortcut | Press **Option+N** to create a text file in the current folder. | Accessibility and Finder Automation |
+| Window controls | Click the green button to fill or restore a window. Click the active app’s Dock icon to minimize its windows. | Accessibility |
+| Screenshot copying | Put new screenshots on the clipboard, ready to paste. | Choose your screenshots folder in **Setup** |
+| Screenshot Markup | Open Markup tools in the floating screenshot preview. | Accessibility and a visible floating preview |
+| Clipboard clearing | Clear the clipboard 60 seconds after the last copy, or when the Mac sleeps or locks. | Turn on **Automatically clear clipboard** |
+
+If a shortcut or click does nothing, open **Setup → Refresh permission status**.
+For Finder, try **Check Finder Automation**. macOS may also ask for Input Monitoring.
+Thimlet pauses background tools while Supercharge is running.
+
+System tweaks such as removing the Dock reveal delay work independently of
+**Enable Thimlet**. Launch at login is optional. If you hide the menu bar icon,
+reopen Thimlet from **Applications** to get back to Settings.
 
 ## Your files and privacy
 
@@ -126,6 +136,11 @@ See the [license FAQ](LICENSE-FAQ.md) for private changes and older previews,
 or read the [full license](LICENSE).
 
 ## For developers
+
+The source on `main` includes a build fix that is newer than the 0.9.0 download.
+It was tested on macOS 27.2.1 with Apple Silicon. The build checks the linked
+SDK and keeps the macOS 14 minimum. See [verification details](docs/verification.md)
+and [GitHub Actions](https://github.com/WhyLisaWhy/Thimlet/actions/workflows/validate.yml).
 
 <details>
 <summary>Build Thimlet from source</summary>

@@ -42,8 +42,8 @@ See [build instructions](docs/releasing.md). Building and manually installing
 your own version does not require this project's update-signing key or an Apple
 Developer ID identity. Forks should use their own update URLs and signing key.
 
-While this repository is private, its source and installers require the same
-repository access. Anyone redistributing a binary must also meet GPL's source
+This repository and its release downloads are public.
+Anyone redistributing a binary must also meet GPL's source
 availability requirements; a link that recipients cannot access is insufficient.
 
 ## What about older previews and third-party code?

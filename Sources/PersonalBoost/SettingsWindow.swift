@@ -106,7 +106,7 @@ final class SettingsWindow: NSWindowController {
         updateStatus.font = .systemFont(ofSize: 12); updateStatus.textColor = .secondaryLabelColor
         updateStatus.widthAnchor.constraint(equalTo: about.stack.widthAnchor).isActive = true
         addDescription("Update checks connect to GitHub. Downloads are verified before installation, and Thimlet waits for active file actions before restarting. No analytics or account is required.", to: about.stack)
-        addDescription("While the project is private, the online update feed is unavailable. View releases and sign in to GitHub for private downloads. Online updates become available after a public release is prepared.", to: about.stack)
+        addDescription("For manual downloads and release notes, choose View releases on GitHub…", to: about.stack)
         about.stack.addArrangedSubview(NSButton(title: "View releases on GitHub…", target: controller, action: #selector(AppController.viewReleases)))
         section("Made to be useful. Free to use.", in: about.stack)
         addDescription("Copyright © 2026 WhyLisaWhy and contributors. Licensed under GNU GPLv3. You may use, modify, share, and sell Thimlet. Distributed versions must provide corresponding source under GPLv3. Your own files and work remain yours. No warranty is provided.", to: about.stack)

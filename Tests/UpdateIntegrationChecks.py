@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--framework', type=Path, required=True)
 parser.add_argument('--executable', type=Path, required=True)
-parser.add_argument('--case', choices=['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber'])
+parser.add_argument('--case', choices=['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber', 'preview'])
 args = parser.parse_args()
 tools = args.framework.parents[2] / 'bin'
 
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
     run(sys.executable, ROOT / 'scripts/make_bundle.py', '--executable', args.executable,
         '--catalog', catalog, '--output', probe)
     packaged = plistlib.loads((probe / 'Contents/Info.plist').read_bytes())
-    modes = [args.case] if args.case else ['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber']
+    modes = [args.case] if args.case else ['tampered-feed', 'tampered-archive', 'cancel', 'install', 'renumber', 'preview']
     for mode in modes:
         case = root / mode
         case.mkdir()
@@ -61,9 +61,11 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
         host = case / 'installed/ThimletFixture.app'
         update = case / 'new/ThimletFixture.app'
         result = case / 'result.txt'
-        old_build = '1.2.1' if mode == 'renumber' else '1.0.0'
-        new_build = packaged['CFBundleVersion'] if mode == 'renumber' else '2.0.0'
-        new_display = packaged['CFBundleShortVersionString'] if mode == 'renumber' else '2.0.0'
+        old_build = {'renumber': '1.2.1', 'preview': '2'}.get(mode, '1.0.0')
+        old_display = '0.9.0' if mode == 'preview' else old_build
+        use_packaged_version = mode in ('renumber', 'preview')
+        new_build = packaged['CFBundleVersion'] if use_packaged_version else '2.0.0'
+        new_display = packaged['CFBundleShortVersionString'] if use_packaged_version else '2.0.0'
         info = dict(CFBundleIdentifier=identifier, CFBundleName='ThimletFixture', CFBundleExecutable='Fixture', CFBundlePackageType='APPL',
                     LSMinimumSystemVersion='14.0', LSUIElement=True, SUFeedURL=f'http://127.0.0.1:{port}/appcast.xml',
                     SUPublicEDKey=key, SUEnableAutomaticChecks=False, SUEnableSystemProfiling=False,
@@ -71,7 +73,7 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
                     SUAllowsAutomaticUpdates=False, SUShowReleaseNotes=False,
                     NSAppTransportSecurity={'NSAllowsLocalNetworking':True}, FixtureResult=str(result), FixtureMode=mode,
                     FixtureTargetBuild=new_build)
-        for app, version, display in [(host, old_build, old_build), (update, new_build, new_display)]:
+        for app, version, display in [(host, old_build, old_display), (update, new_build, new_display)]:
             shutil.copytree(base, app, symlinks=True)
             (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(dict(info, CFBundleVersion=version, CFBundleShortVersionString=display)))
             # This identity is unique to a disposable fixture; production uses sign_bundle.py.

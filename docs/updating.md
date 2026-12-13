@@ -15,11 +15,8 @@ never expire into an unsigned fallback. Release-note web content and system
 profiling are disabled. GitHub sees ordinary connection metadata, including the
 app/OS user agent; the app sends no file contents, account tokens, or usage analytics.
 
-While the repository is private, anonymous feed/download requests cannot succeed.
-The updater reports this and offers **View releases on GitHub** for authenticated
-manual downloads in the browser. No GitHub token is embedded in the app. Once the
-repository and prepared release are public, the same endpoints work without an
-app rebuild. There is no separate hosting service or paid subscription.
+The feeds and downloads are public. Use **View releases on GitHub…** for
+manual downloads and release notes. Thimlet does not need a GitHub token.
 
 ## Repository name
 
@@ -35,8 +32,8 @@ signed feeds use the Thimlet repository URLs.
 ## Preparing a release locally
 
 1. Update `VERSION`, increment `BUILD_NUMBER`, run `bash scripts/test-all.sh`, and build both native CPU
-   variants. The private workflow can be dispatched manually when explicitly
-   desired; pushes do not run private jobs automatically.
+   variants. Check the native Apple Silicon and Intel jobs for the release
+   commit in GitHub Actions.
 2. Preserve the update signing key in the macOS login Keychain. The project's
    account is `PersonalBoost` (a stable technical identifier retained through the
    Thimlet rename). Only its public key is in `updates/config.json`. Do not rotate
@@ -47,8 +44,8 @@ signed feeds use the Thimlet repository URLs.
    ```sh
    bash scripts/prepare-sparkle.sh
    tools=$(python3 scripts/locate_sparkle.py .build-deps --tools)
-   python3 scripts/prepare_updates.py --tools "$tools" --output dist/update-feeds-0.9.0 \
-     dist/Thimlet-0.9.0-arm64.zip dist/Thimlet-0.9.0-x86_64.zip
+   python3 scripts/prepare_updates.py --tools "$tools" --output dist/update-feeds-0.9.1 \
+     dist/Thimlet-0.9.1-arm64.zip dist/Thimlet-0.9.1-x86_64.zip
    ```
 
    The helper verifies the archives and checks that the Keychain public key matches
@@ -64,20 +61,15 @@ signed feeds use the Thimlet repository URLs.
 5. Verify actual feed and asset downloads, then test updating an older disposable
    installation. Repository visibility changes require their own explicit decision.
 
-The checked-in feeds advertise the Thimlet 0.9.0 GPLv3 preview. Its ZIPs and checksums
-were uploaded and downloaded back for verification before these feeds were
-published. Both feeds are signed with the existing update key; editing the XML
-without re-signing would invalidate its signature. The repository and downloads
-remain private, so use authenticated GitHub downloads until a public release is
-explicitly chosen.
-A visibility flip alone exposes whatever feed/release was already prepared; it
-does not create a new release or sign an archive.
+Always read the signed feeds on `main` to see which build is currently offered.
+A release tag can still contain the previous feeds because the new downloads
+must be verified before the feeds change.
 
 ## Preview version numbering
 
 The visible version was reset to 0.9.0 to indicate pre-1.0 status. It succeeds
 the earlier 1.2.x previews. Sparkle compares the increasing `BUILD_NUMBER`
-(`CFBundleVersion`, currently 2), while `VERSION` supplies the displayed
+(`CFBundleVersion`, 3 for 0.9.1), while `VERSION` supplies the displayed
 `CFBundleShortVersionString`. Generated feeds carry both fields. A real update
 regression exercises replacement of a disposable 1.2.1 app with the current
 production-packaged version metadata, so a displayed-version reset cannot
