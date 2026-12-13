@@ -16,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: xcode-27
             arch: arm64
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
@@ -26,8 +26,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify native architecture
-        run: test "$(uname -m)" = "${{ matrix.arch }}"
+      - name: Select Xcode 27.2 for Apple Silicon
+        if: matrix.arch == 'arm64'
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Verify native architecture and toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          echo "macOS SDK $sdk"
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          if [[ "$(uname -m)" == arm64 ]]; then
+            test "$(sw_vers -productVersion | cut -d. -f1)" -ge 27
+            [[ "$sdk" == 27.2 || "$sdk" == 27.2.* ]]
+          fi
       - name: Tests
         run: bash scripts/test-all.sh
       - name: Build and verify archive

@@ -108,3 +108,16 @@ Sparkle scenarios, native Settings, file/Services checks, and packaging guards.
 Both CPU archives passed extraction, signature, GPL notice, version, and minimum
 OS checks. Apple Silicon also passed native executable checks; native Intel
 execution remains unverified. These builds remain ad-hoc signed and unnotarized.
+
+## macOS 27.2.1 compatibility
+
+The full automated suite passed on Apple Silicon with Xcode 27.2 and Swift
+6.4.2, including isolated Settings, Services, screenshot retries, and all five
+Sparkle scenarios. These checks do not exercise live Accessibility permissions.
+
+The existing 0.9.0 Apple Silicon download passed native startup and catalog
+checks, but reported 14.0 as both its SDK and minimum OS. The updated build
+passes the SDK path to Clang at link time. Both freshly built ZIPs passed
+extraction, checksum, signature, and binary checks with SDK 27.2 and minimum
+macOS 14.0. Intel verification here was structural only. Xcode 27.2 warns
+that x86_64 is deprecated. The published 0.9.0 files are unchanged.

@@ -53,8 +53,11 @@ any checked-in release has been notarized.
 ## CI
 
 The `Validate` workflow uses pinned official checkout/upload actions and separate
-`macos-15` (arm64) and `macos-15-intel` runners. It runs tests and native builds,
-then stores short-lived artifacts. The job condition skips automatic runs while
+`xcode-27` (Apple Silicon, macOS 27 with Xcode 27.2) and `macos-26-intel`
+runners. It verifies the architecture and checks the Apple Silicon SDK before
+running tests and native builds. Each build checks the SDK recorded in the
+executable against the selected macOS SDK and verifies the macOS 14 minimum.
+CI stores short-lived artifacts. The job condition skips automatic runs while
 the repository is private; an explicit **Run workflow** dispatch enables a bounded
 validation run. Private runs can consume included Actions minutes. A public repo
 runs on pushes to `main` and pull requests. No signing secrets or release-write

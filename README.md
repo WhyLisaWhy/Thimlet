@@ -9,7 +9,7 @@ find useful and leave the rest off. Free to use at home or at work, with no
 Thimlet account or subscription.
 
 **Version 0.9.0 is a preview, still in development.** It needs **macOS 14 or later**.
-Downloads are currently private and require access to this GitHub repository.
+The current source has been tested on macOS 27.2.1 with Apple Silicon.
 
 ## A few things you can do
 
@@ -94,10 +94,8 @@ result before trying again.
 
 ## Getting updates
 
-**For now, download updates from [GitHub releases](https://github.com/WhyLisaWhy/Thimlet/releases).**
-The built-in updater cannot download from this private repository.
-
-Once public downloads are available, use **About & Updates → Check for Updates…**.
+Use **About & Updates → Check for Updates…** or download the preview from
+[GitHub releases](https://github.com/WhyLisaWhy/Thimlet/releases).
 Automatic checks are optional, and Thimlet asks before installing an update.
 
 <details>

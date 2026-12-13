@@ -26,8 +26,16 @@ mkdir -p "$CLANG_MODULE_CACHE_PATH"
 # Reuse SwiftPM's checksum-verified download cache; compilation remains isolated.
 package_cache="$root/.cache/swiftpm"
 mkdir -p "$package_cache"
-swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$package_cache" --arch "$arch" -c release -j 4
-executable="$(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$package_cache" --arch "$arch" -c release --show-bin-path)/PersonalBoost"
+# Swift Build can pass only --sysroot to Clang, leaving the deployment
+# target in both version fields. Give the link driver the SDK explicitly.
+sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+THIMLET_EXPECTED_SDK=$(xcrun --sdk macosx --show-sdk-version)
+export THIMLET_EXPECTED_SDK
+build=(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$package_cache"
+       --arch "$arch" -c release -Xswiftc -Xclang-linker -Xswiftc -isysroot
+       -Xswiftc -Xclang-linker -Xswiftc "$sdk_path")
+"${build[@]}" -j 4
+executable="$("${build[@]}" --show-bin-path)/PersonalBoost"
 cat > "$stage/catalog.swift" <<'SWIFT'
 import Foundation
 @main struct Catalog {

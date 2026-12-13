@@ -43,6 +43,10 @@ if args.arch:
     assert subprocess.check_output(['lipo', '-archs', str(binary)], text=True).strip() == args.arch
 load_commands = subprocess.check_output(['vtool', '-show-build', str(binary)], text=True)
 assert re.findall(r'\bminos\s+(\S+)', load_commands) == ['14.0'], 'Binary deployment floor differs from macOS 14'
+if expected_sdk := os.environ.get('THIMLET_EXPECTED_SDK'):
+    built_sdk = re.findall(r'^\s*sdk\s+(\S+)', load_commands, re.MULTILINE)
+    assert built_sdk == [expected_sdk], f'Expected SDK {expected_sdk!r}, found {built_sdk!r} in {load_commands}'
+    print(f'PASS: built with macOS SDK {expected_sdk}, minimum macOS 14.0')
 services = info['NSServices']
 assert len(catalog) == 36 and len(services) == 36
 assert len({s['id'] for s in catalog}) == 36
