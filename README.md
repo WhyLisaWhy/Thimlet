@@ -6,13 +6,21 @@ Thimlet is a free Mac menu bar app for everyday tasks. Compare two files,
 copy a Finder path, paste your latest screenshot, or fill a window without
 entering full screen. Choose the tools you want. No account or subscription required.
 
-**[Download the 0.10.0 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.10.0)** · **macOS 14 or later** · Apple Silicon and Intel
+**[Download the 0.10.3 preview](https://github.com/WhyLisaWhy/Thimlet/releases/tag/v0.10.3)** · **macOS 14 or later** · Apple Silicon and Intel
 
-## What's new in 0.10.0
+## What's new in 0.10.3
+
+Background tools now start independently. If a tool needs access, choose
+**Review Permissions**. Thimlet retries when you return from System Settings.
+
+**Upgrading from 0.10.0 or earlier?** The switch to a consistent self-signed
+identity may require fresh Accessibility approval. If macOS already shows
+Thimlet as enabled but Setup still reports missing access, remove the old
+entry and add your current Thimlet.app. No certificate installation is needed.
 
 See the [roadmap](ROADMAP.md) for upcoming milestones.
 
-| Task | Previous 0.9.1 | Current preview 0.10.0 |
+| Task | Previous 0.9.1 | Current preview 0.10.3 |
 | --- | --- | --- |
 | Find a tool | Browse 36 Services | Search Quick Actions, pin favorites or assign global shortcuts |
 | Arrange windows | Fill and restore | Also snap to halves, thirds and quarters |
@@ -32,7 +40,7 @@ See the [roadmap](ROADMAP.md) for upcoming milestones.
 
 </details>
 
-### Highlights in 0.10.0
+### Highlights in 0.10.3
 
 - Open **Overview → Quick Actions** and search for a task. In **Shortcuts**, select an action to pin it or assign an unused key combination. Turn on the menu bar icon in **General** to see favorites there.
 - For window snapping, check Accessibility in **Setup**, then use a shortcut while the target window is active.
@@ -47,14 +55,14 @@ name, choose Apple Silicon. If you see **Processor** with an Intel name, choose 
 
 | Your Mac | Download | Verify |
 | --- | --- | --- |
-| Apple Silicon | [Thimlet 0.10.0 ZIP (arm64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.0/Thimlet-0.10.0-arm64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.0/Thimlet-0.10.0-arm64.zip.sha256) |
-| Intel | [Thimlet 0.10.0 ZIP (x86_64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.0/Thimlet-0.10.0-x86_64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.0/Thimlet-0.10.0-x86_64.zip.sha256) |
+| Apple Silicon | [Thimlet 0.10.3 ZIP (arm64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.3/Thimlet-0.10.3-arm64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.3/Thimlet-0.10.3-arm64.zip.sha256) |
+| Intel | [Thimlet 0.10.3 ZIP (x86_64)](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.3/Thimlet-0.10.3-x86_64.zip) | [SHA-256 file](https://github.com/WhyLisaWhy/Thimlet/releases/download/v0.10.3/Thimlet-0.10.3-x86_64.zip.sha256) |
 
 1. Save the ZIP and its matching SHA-256 file in **Downloads**.
 2. Check the ZIP using the instructions below, then double-click it to extract the app.
 3. Drag **Thimlet.app** to **Applications** and open it from there.
 
-**This preview is not notarized by Apple.** A matching checksum confirms that
+**This preview is self-signed and not notarized by Apple.** A matching checksum confirms that
 the ZIP matches the published file. It does not verify the developer’s identity.
 If macOS blocks the app, review [Apple’s guidance](https://support.apple.com/en-us/102445)
 before deciding whether to open it. A managed Mac may prevent installation.
@@ -69,14 +77,14 @@ Terminal, and paste the two lines for your Mac:
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c Thimlet-0.10.0-arm64.zip.sha256
+shasum -a 256 -c Thimlet-0.10.3-arm64.zip.sha256
 ```
 
 **Intel:**
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c Thimlet-0.10.0-x86_64.zip.sha256
+shasum -a 256 -c Thimlet-0.10.3-x86_64.zip.sha256
 ```
 
 For another download folder, replace `~/Downloads` with its path. The result
@@ -104,9 +112,9 @@ what you select.
 | Check a download against a published hash | **Copy SHA-256 Checksum** |
 | Collect files in one folder and keep the originals | **Combine Contents of Folders** |
 
-## Set up background tools in 0.10.0
+## Set up background tools in 0.10.3
 
-Background tools start paused. In **Tweaks**, choose your tools and turn on
+Background tools start paused. Choose your tools in the sidebar and turn on
 **Enable Thimlet**. Use **Setup** to grant only the permissions you need.
 
 | Tool | What it does | What to set up |
@@ -126,7 +134,7 @@ System tweaks such as removing the Dock reveal delay work independently of
 reopen Thimlet from **Applications** to get back to Settings.
 
 <details>
-<summary>Keep Awake (included in 0.10.0)</summary>
+<summary>Keep Awake (included in 0.10.3)</summary>
 
 Choose 30 minutes, 1 hour, 2 hours, or until stopped. The display can still
 turn off and your Mac can still lock.
@@ -171,7 +179,7 @@ again. See [update details](docs/updating.md).
 ## Removing Thimlet
 
 To undo its changes to macOS settings, first click **Restore system changes made
-by Thimlet** in **Tweaks** (or **Finder** in 0.10.0). Then turn off launch at login, quit the app, and delete
+by Thimlet** in **Finder**. Then turn off launch at login, quit the app, and delete
 it from Applications. Deleting the app alone does not undo those settings.
 
 ## License
@@ -185,7 +193,7 @@ or read the [full license](LICENSE).
 
 ## For developers
 
-Thimlet 0.10.0 was tested on macOS 27.2.1 with Apple Silicon. Both the Apple
+Thimlet 0.10.3 was tested on macOS 27.2.1 with Apple Silicon. Both the Apple
 Silicon and Intel builds check the linked SDK and keep the macOS 14 minimum. See [verification details](docs/verification.md)
 and [GitHub Actions](https://github.com/WhyLisaWhy/Thimlet/actions/workflows/validate.yml).
 

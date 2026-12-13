@@ -3,7 +3,7 @@
 ## Website and Homebrew
 
 The static [website](../site/index.html) and [cask](../Casks/thimlet.rb) target
-the public 0.9.1 archives. They are staged for review. Publishing the site or a
+the current public archives. Publishing the site or a
 Homebrew tap is a separate step. For a new release, verify the public ZIPs,
 replace both architecture hashes and the cask version, and update download links
 and preview labels together. Test both cask resolutions and a clean installation
