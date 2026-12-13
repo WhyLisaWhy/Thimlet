@@ -1,6 +1,6 @@
 import AppKit
 import CoreImage
-import PersonalBoostCore
+import ThimletCore
 
 private struct AdapterCheckFailure: Error, CustomStringConvertible {
     let description: String
@@ -11,7 +11,7 @@ func runServiceAdapterChecks() async throws {
     func expect(_ condition: @autoclosure () -> Bool, _ message: String) throws {
         if !condition() { throw AdapterCheckFailure(description: message) }
     }
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PersonalBoost-ServiceChecks-\(UUID().uuidString)", isDirectory: true)
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Thimlet-ServiceChecks-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: directory) }
     let file = directory.appendingPathComponent("A [test] ü.txt")
@@ -40,7 +40,7 @@ func runServiceAdapterChecks() async throws {
     print("PASS: native comparison workspace retains and renders its selected-file and completed reports")
 
     // This pasteboard is separate from the person's general clipboard.
-    let board = NSPasteboard(name: NSPasteboard.Name("PersonalBoost-ServiceChecks-\(UUID().uuidString)"))
+    let board = NSPasteboard(name: NSPasteboard.Name("Thimlet-ServiceChecks-\(UUID().uuidString)"))
     defer { board.releaseGlobally() }
     var reportedErrors: [(String, String)] = []
     var reports: [String] = []
@@ -158,7 +158,7 @@ func runServiceAdapterChecks() async throws {
 
     let context = CIContext()
     var qrFiles: [URL] = []
-    let payloads = ["PersonalBoost fixture one", "https://example.com/fixture-two"]
+    let payloads = ["Thimlet fixture one", "https://example.com/fixture-two"]
     for (index, payload) in payloads.enumerated() {
         guard let filter = CIFilter(name: "CIQRCodeGenerator", parameters: ["inputMessage": Data(payload.utf8)]),
               let image = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),

@@ -4,7 +4,7 @@ private struct CheckFailed: Error {}
 
 @main struct CancellationChecks {
     static func main() async throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("PersonalBoost-cancel-\(UUID()).bin")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Thimlet-cancel-\(UUID()).bin")
         try Data(repeating: 0xA5, count: 8 * 1024 * 1024).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         var checkpoints = 0

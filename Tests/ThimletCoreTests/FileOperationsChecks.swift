@@ -119,7 +119,7 @@ public func runFileOperationChecks() throws {
 private final class FileOperationsChecks {
     private var fixture: URL!
     func setUpWithError() throws {
-        fixture = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("PersonalBoost-file-tests-\(UUID().uuidString)", isDirectory: true)
+        fixture = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("Thimlet-file-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: fixture, withIntermediateDirectories: false)
     }
     func tearDownWithError() throws {
@@ -327,7 +327,7 @@ private final class FileOperationsChecks {
         try checkTrue(FileOperations.setLocked([input], locked: true).failures.isEmpty)
         try checkEqual(try FileManager.default.attributesOfItem(atPath: input.path)[.immutable] as? Bool, true)
         try checkTrue(FileOperations.setLocked([input], locked: false).failures.isEmpty)
-        let value = Array("0081;test;PersonalBoost;test".utf8)
+        let value = Array("0081;test;Thimlet;test".utf8)
         for url in [root, input] {
             let status = value.withUnsafeBytes { pointer in setxattr(url.path, "com.apple.quarantine", pointer.baseAddress, pointer.count, 0, XATTR_NOFOLLOW) }
             try checkEqual(status, 0)

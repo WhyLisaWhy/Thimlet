@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 import OSLog
-import PersonalBoostCore
+import ThimletCore
 
 /// Opt-in Accessibility automation for newly opened Screenshot previews.
 /// Does not start Screenshot, open an image, or write an Apple preference.

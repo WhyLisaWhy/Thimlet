@@ -11,7 +11,7 @@ spec.loader.exec_module(exporter)
 
 class ExportChecks(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='PersonalBoost-export-test-')
+        self.tmp = tempfile.TemporaryDirectory(prefix='Thimlet-export-test-')
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.source = self.root / 'source'

@@ -4,21 +4,21 @@ cd "$(dirname "$0")/.."
 mkdir -p .build-checks .cache/module
 export CLANG_MODULE_CACHE_PATH="$PWD/.cache/module"
 framework=$(bash scripts/prepare-sparkle.sh)
-stage=$(mktemp -d /private/tmp/PersonalBoost-ui.XXXXXX)
+stage=$(mktemp -d /private/tmp/Thimlet-ui.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
-swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -emit-library -emit-module -module-name PersonalBoostCore Sources/PersonalBoostCore/*.swift -o "$stage/libPersonalBoostCore.dylib" -emit-module-path "$stage/PersonalBoostCore.swiftmodule"
-app="$stage/PersonalBoostChecks.app"
+swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -emit-library -emit-module -module-name ThimletCore Sources/ThimletCore/*.swift -o "$stage/libThimletCore.dylib" -emit-module-path "$stage/ThimletCore.swiftmodule"
+app="$stage/ThimletChecks.app"
 mkdir -p "$app/Contents/MacOS"
 sources=()
-for source in Sources/PersonalBoost/*.swift; do
-  if [[ "$source" != Sources/PersonalBoost/main.swift ]]; then sources+=("$source"); fi
+for source in Sources/Thimlet/*.swift; do
+  if [[ "$source" != Sources/Thimlet/main.swift ]]; then sources+=("$source"); fi
 done
-swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -parse-as-library -F "$(dirname "$framework")" -framework Sparkle -Xlinker -rpath -Xlinker "$(dirname "$framework")" -I "$stage" -L "$stage" -lPersonalBoostCore -Xlinker -rpath -Xlinker "$stage" "${sources[@]}" Tests/UIChecks.swift -o "$app/Contents/MacOS/PersonalBoostChecks"
+swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" -parse-as-library -F "$(dirname "$framework")" -framework Sparkle -Xlinker -rpath -Xlinker "$(dirname "$framework")" -I "$stage" -L "$stage" -lThimletCore -Xlinker -rpath -Xlinker "$stage" "${sources[@]}" Tests/UIChecks.swift -o "$app/Contents/MacOS/ThimletChecks"
 python3 - "$app" <<'PY'
 import plistlib,sys,uuid
 from pathlib import Path
 app=Path(sys.argv[1])
-info=dict(CFBundleIdentifier='org.personalboost.uichecks.'+uuid.uuid4().hex,CFBundleExecutable='PersonalBoostChecks',CFBundleName='PersonalBoostChecks',CFBundlePackageType='APPL',CFBundleShortVersionString=Path('VERSION').read_text().strip(),LSUIElement=True)
+info=dict(CFBundleIdentifier='org.thimlet.uichecks.'+uuid.uuid4().hex,CFBundleExecutable='ThimletChecks',CFBundleName='ThimletChecks',CFBundlePackageType='APPL',CFBundleShortVersionString=Path('VERSION').read_text().strip(),LSUIElement=True)
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
 PY
-"$app/Contents/MacOS/PersonalBoostChecks"
+"$app/Contents/MacOS/ThimletChecks"

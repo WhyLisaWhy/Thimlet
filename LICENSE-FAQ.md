@@ -48,8 +48,8 @@ availability requirements; a link that recipients cannot access is insufficient.
 
 ## What about older previews and third-party code?
 
-The archived 1.1.0 and 1.2.0 previews contain the earlier custom source-available
-license and its no-sale restriction. They are preserved as historical releases.
+Copies of the 1.1.0 and 1.2.0 previews retain their original source-available
+license and its no-sale restriction.
 GPL was adopted in the 1.2.1 preview and continues in the 0.9.x preview series.
 Current release notes identify the applicable terms.
 

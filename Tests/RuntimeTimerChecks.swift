@@ -3,7 +3,7 @@ import AppKit
 @main struct RuntimeTimerChecks {
     @MainActor static func main() {
         _ = NSApplication.shared
-        let board = NSPasteboard(name: .init("PersonalBoost-RuntimeTimerChecks-\(UUID().uuidString)"))
+        let board = NSPasteboard(name: .init("Thimlet-RuntimeTimerChecks-\(UUID().uuidString)"))
         defer { board.releaseGlobally() }
         var now: TimeInterval = 0
         let runtime = BackgroundRuntime(features: { [.clearClipboard] }, report: { _ in },

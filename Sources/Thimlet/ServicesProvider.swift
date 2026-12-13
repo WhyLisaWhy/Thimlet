@@ -1,6 +1,6 @@
 import AppKit
 import ImageIO
-import PersonalBoostCore
+import ThimletCore
 import Vision
 
 /// The Services entry point and the application's explicit menu commands share

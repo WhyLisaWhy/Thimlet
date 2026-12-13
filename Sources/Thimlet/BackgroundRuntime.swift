@@ -1,6 +1,6 @@
 import AppKit
 import ApplicationServices
-import PersonalBoostCore
+import ThimletCore
 
 enum RuntimeFeature: String, CaseIterable {
     case clearClipboard, fillWindows, minimizeDock, newFinderFile, copyScreenshots, screenshotMarkup

@@ -1,9 +1,9 @@
 # Architecture
 
 Thimlet is a native AppKit application, built with SwiftPM, using Apple's
-frameworks and the pinned Sparkle updater. `PersonalBoostCore` owns streaming file operations, the stable
+frameworks and the pinned Sparkle updater. `ThimletCore` owns streaming file operations, the stable
 36-action Services catalog, geometry/timing policies, preference ownership, and
-cooperative comparison worker cancellation. `PersonalBoost` adapts that logic to
+cooperative comparison worker cancellation. `Thimlet` adapts that logic to
 AppKit, Finder scripting, Accessibility, Vision, and system preferences.
 
 `AppController` owns the lifecycle and Settings. Background runtime is disabled
@@ -43,4 +43,3 @@ runtime timer modes. Python checks cover packaging/export boundaries.
 `UpdateController` uses Sparkle for signed feeds, archive verification, installation
 and relaunch. Services track synchronous invocations (including modal dialogs) as
 well as queued I/O; the restart gate freezes new actions and drains existing work.
-The display name changes to Thimlet; compatibility identifiers stay unchanged.

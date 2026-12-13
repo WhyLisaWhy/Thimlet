@@ -314,7 +314,7 @@ public enum FileOperations {
         // COPYFILE_EXCL alone still permits merging an existing directory. Build
         // in a newly reserved private container, then atomically publish the whole
         // item with RENAME_EXCL, which also closes the concurrent-creation race.
-        let container = destination.deletingLastPathComponent().appendingPathComponent(".PersonalBoost-copy-\(UUID().uuidString)", isDirectory: true)
+        let container = destination.deletingLastPathComponent().appendingPathComponent(".Thimlet-copy-\(UUID().uuidString)", isDirectory: true)
         guard mkdir(container.path, mode_t(0o700)) == 0 else { throw posixError("Reserve copy staging folder") }
         defer { try? manager.removeItem(at: container) }
         let staged = container.appendingPathComponent("item")

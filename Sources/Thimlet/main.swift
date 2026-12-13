@@ -1,5 +1,5 @@
 import AppKit
-import PersonalBoostCore
+import ThimletCore
 if CommandLine.arguments.contains("--list-services") {
     let records = ServiceAction.allCases.map { ["id": $0.rawValue, "title": $0.title] }
     let data = try JSONSerialization.data(withJSONObject: records, options: [.prettyPrinted, .sortedKeys])

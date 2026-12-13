@@ -31,7 +31,7 @@ def deliver(source, destination):
                 (destination / path.relative_to(source)).chmod(path.stat().st_mode & 0o777)
         subprocess.run(['codesign', '--verify', '--deep', '--strict', str(destination)], check=True)
     else:
-        with tempfile.TemporaryDirectory(prefix='.PersonalBoost-delivery-', dir=destination.parent) as folder:
+        with tempfile.TemporaryDirectory(prefix='.Thimlet-delivery-', dir=destination.parent) as folder:
             staged = Path(folder) / 'app.zip'
             with zipfile.ZipFile(staged, 'x', zipfile.ZIP_DEFLATED) as archive:
                 for path in members:

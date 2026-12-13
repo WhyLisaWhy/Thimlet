@@ -109,14 +109,14 @@ Use **About & Updates → Check for Updates…** or download the preview from
 Automatic checks are optional, and Thimlet asks before installing an update.
 
 <details>
-<summary>Already using PersonalBoost or an earlier Thimlet preview?</summary>
+<summary>Upgrading from an earlier preview?</summary>
 
-Version 0.9.0 replaces the earlier 1.2.x previews. The lower number reflects that
-Thimlet is still in development.
+The 0.9.x previews follow the earlier 1.2.x builds. Thimlet uses an increasing
+internal build number so the updater can recognize the newer preview.
 
-PersonalBoost 1.1.0 needs a manual replacement to gain the updater. Quit it first
-and keep only one installed copy. Settings carry over; permissions may need
-granting again. See [update details](docs/updating.md).
+If your version has no updater, quit it and replace it manually. Keep only
+one installed copy. Settings carry over, but macOS may ask for permissions
+again. See [update details](docs/updating.md).
 
 </details>
 

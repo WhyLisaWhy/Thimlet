@@ -1,7 +1,7 @@
 import Foundation
 import CoreFoundation
 import Darwin
-import PersonalBoostCore
+import ThimletCore
 
 enum SystemTweak: String, CaseIterable {
     case hiddenFiles, dockDelay, screenshotMarkup, hideMessages

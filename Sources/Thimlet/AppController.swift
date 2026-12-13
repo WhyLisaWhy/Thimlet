@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 import ServiceManagement
-import PersonalBoostCore
+import ThimletCore
 
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate {

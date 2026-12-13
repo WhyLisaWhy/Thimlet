@@ -75,7 +75,12 @@ with tempfile.TemporaryDirectory(prefix='Thimlet-update-fixtures-') as temporary
                     FixtureTargetBuild=new_build)
         for app, version, display in [(host, old_build, old_display), (update, new_build, new_display)]:
             shutil.copytree(base, app, symlinks=True)
-            (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(dict(info, CFBundleVersion=version, CFBundleShortVersionString=display)))
+            metadata = dict(info, CFBundleVersion=version, CFBundleShortVersionString=display)
+            # The new preview also renames its executable inside the app bundle.
+            if mode == 'preview' and app == update:
+                (app / 'Contents/MacOS/Fixture').rename(app / 'Contents/MacOS/Thimlet')
+                metadata['CFBundleExecutable'] = 'Thimlet'
+            (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(metadata))
             # This identity is unique to a disposable fixture; production uses sign_bundle.py.
             run('codesign', '--force', '--deep', '--sign', '-', app)
         archive = web / 'update.zip'

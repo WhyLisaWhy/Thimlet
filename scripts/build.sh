@@ -16,7 +16,7 @@ if [[ -n "${NOTARY_PROFILE:-}" && "$identity" == - ]]; then
   echo "Notarization requires an explicitly supplied signing identity" >&2
   exit 1
 fi
-stage=$(mktemp -d /private/tmp/PersonalBoost-build.XXXXXX)
+stage=$(mktemp -d /private/tmp/Thimlet-build.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 python3 scripts/export_source.py --source "$root" --output "$stage/source"
 cd "$stage/source"
@@ -35,7 +35,7 @@ build=(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path 
        --arch "$arch" -c release -Xswiftc -Xclang-linker -Xswiftc -isysroot
        -Xswiftc -Xclang-linker -Xswiftc "$sdk_path")
 "${build[@]}" -j 4
-executable="$("${build[@]}" --show-bin-path)/PersonalBoost"
+executable="$("${build[@]}" --show-bin-path)/Thimlet"
 cat > "$stage/catalog.swift" <<'SWIFT'
 import Foundation
 @main struct Catalog {
@@ -46,11 +46,11 @@ import Foundation
     }
 }
 SWIFT
-swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/PersonalBoostCore/ServiceCatalog.swift "$stage/catalog.swift" -o "$stage/catalog"
+swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/ThimletCore/ServiceCatalog.swift "$stage/catalog.swift" -o "$stage/catalog"
 "$stage/catalog" > "$stage/catalog.json"
 staged_app="$stage/Thimlet.app"
 mkdir -p "$staged_app/Contents/Resources"
-swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/PersonalBoost/Brand.swift scripts/MakeIcon.swift -o "$stage/make-icon"
+swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/Thimlet/Brand.swift scripts/MakeIcon.swift -o "$stage/make-icon"
 "$stage/make-icon" "$stage/AppIcon.iconset"
 iconutil -c icns "$stage/AppIcon.iconset" -o "$staged_app/Contents/Resources/AppIcon.icns"
 framework=$(python3 scripts/locate_sparkle.py "$stage/build")

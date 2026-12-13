@@ -27,7 +27,7 @@ def check_archive(archive, arch):
             kind = stat.S_IFMT(item.external_attr >> 16)
             members[item.filename] = (kind, zipped.read(item).decode('utf-8') if kind == stat.S_IFLNK else None)
         validate_members(members, 'Thimlet.app')
-    with tempfile.TemporaryDirectory(prefix='PersonalBoost-verify-') as folder:
+    with tempfile.TemporaryDirectory(prefix='Thimlet-verify-') as folder:
         subprocess.run(['ditto', '-x', '-k', str(archive), folder], check=True)
         command = [sys.executable, str(Path(__file__).resolve().parents[1] / 'Tests/check_bundle.py'),
                    str(Path(folder) / 'Thimlet.app'), '--arch', arch]

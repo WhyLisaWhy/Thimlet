@@ -5,7 +5,7 @@ for a newer compatible version, downloads it after the user's choice, verifies
 its signature, then offers installation and relaunch. Automatic checks start off;
 the user may opt into daily checks. Silent automatic installation is disabled.
 Active file actions finish before restart; new Services are refused during that
-transition. The original PersonalBoost 1.1 release has no built-in updater and
+transition. The earliest preview has no built-in updater and
 requires one manual replacement to start using this feature.
 
 The app uses HTTPS architecture-specific feeds under `updates/` on this repository's
@@ -18,25 +18,13 @@ app/OS user agent; the app sends no file contents, account tokens, or usage anal
 The feeds and downloads are public. Use **View releases on GitHub…** for
 manual downloads and release notes. Thimlet does not need a GitHub token.
 
-## Repository name
-
-The repository is now `WhyLisaWhy/Thimlet`. New builds use its URLs from
-`updates/config.json`. The existing 1.2.0 installers retain the
-former `WhyLisaWhy/PersonalBoost` URLs; both old and new feed URLs were checked
-after the rename and serve the same signed files. GitHub preserves
-[redirects after a repository rename](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
-Do not reuse the old repository name: doing so would remove those redirects.
-The 1.2.0 installers are preserved unchanged. Current installers and
-signed feeds use the Thimlet repository URLs.
-
 ## Preparing a release locally
 
 1. Update `VERSION`, increment `BUILD_NUMBER`, run `bash scripts/test-all.sh`, and build both native CPU
    variants. Check the native Apple Silicon and Intel jobs for the release
    commit in GitHub Actions.
 2. Preserve the update signing key in the macOS login Keychain. The project's
-   account is `PersonalBoost` (a stable technical identifier retained through the
-   Thimlet rename). Only its public key is in `updates/config.json`. Do not rotate
+   account is the default in `scripts/prepare_updates.py`. Only its public key is in `updates/config.json`. Do not rotate
    or regenerate it casually: ad-hoc signed installations depend on this key.
    Back it up securely using Sparkle's `generate_keys` instructions before changing Macs.
 3. Prepare new signed feeds without publishing anything:
@@ -88,6 +76,5 @@ Ed25519 update signing does not make the app Developer ID signed or notarized.
 `scripts/test-updates.sh` starts a loopback-only HTTP fixture server and uses unique,
 disposable app identities and keys. Real Sparkle checks reject a modified signed
 feed and modified archive, honor cancellation, and replace/relaunch version 1 as
-version 2. The test uses the production restart delegate. No installed Thimlet or
-PersonalBoost app is targeted. The HTTP exception belongs only to the test bundle;
+version 2. The test uses the production restart delegate. No installed app is targeted. The HTTP exception belongs only to the test bundle;
 production feeds remain HTTPS.

@@ -1,5 +1,5 @@
 import AppKit
-import PersonalBoostCore
+import ThimletCore
 
 /// A retained, native comparison workspace. File contents are streamed by the
 /// core on a background task; the text view receives only the finished report.

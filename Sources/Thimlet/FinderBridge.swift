@@ -1,5 +1,5 @@
 import AppKit
-import PersonalBoostCore
+import ThimletCore
 
 struct AppFailure: LocalizedError {
     let message: String

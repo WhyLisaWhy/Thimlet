@@ -15,8 +15,9 @@ args = parser.parse_args()
 app = args.app.resolve()
 root = Path(__file__).resolve().parents[1]
 info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
-binary = app / 'Contents/MacOS/PersonalBoost'
+binary = app / 'Contents/MacOS/Thimlet'
 catalog = json.loads((app / 'Contents/Resources/service-catalog.json').read_text())
+assert info['CFBundleExecutable'] == binary.name
 assert os.access(binary, os.X_OK), 'Executable mode was lost'
 assert info['CFBundleShortVersionString'] == (root / 'VERSION').read_text().strip()
 assert info['CFBundleVersion'] == (root / 'BUILD_NUMBER').read_text().strip()

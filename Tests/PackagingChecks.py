@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class PackagingChecks(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='PersonalBoost-packaging-')
+        self.tmp = tempfile.TemporaryDirectory(prefix='Thimlet-packaging-')
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.app = self.root / 'PersonalBoost.app'
+        self.app = self.root / 'Thimlet.app'
         binary = self.root / 'fixture-executable'
-        catalog = [dict(id=i, title=t) for i, t in re.findall(r'case \.(\w+): return "([^"]+)"', (ROOT / 'Sources/PersonalBoostCore/ServiceCatalog.swift').read_text())]
+        catalog = [dict(id=i, title=t) for i, t in re.findall(r'case \.(\w+): return "([^"]+)"', (ROOT / 'Sources/ThimletCore/ServiceCatalog.swift').read_text())]
         self.assertEqual(len(catalog), 36)
         binary.write_text('#!/usr/bin/env python3\nprint(' + repr(json.dumps(catalog)) + ')\n')
         binary.chmod(0o755)
@@ -46,7 +46,7 @@ class PackagingChecks(unittest.TestCase):
         self.run_script('deliver_bundle.py', '--app', self.app, '--output', target)
         with zipfile.ZipFile(target) as archive:
             self.assertIsNone(archive.testzip())
-            entry = archive.getinfo('PersonalBoost.app/Contents/MacOS/PersonalBoost')
+            entry = archive.getinfo('Thimlet.app/Contents/MacOS/Thimlet')
             self.assertTrue((entry.external_attr >> 16) & stat.S_IXUSR)
         checksum = target.with_suffix('.zip.sha256').read_text()
         self.assertEqual(checksum, hashlib.sha256(target.read_bytes()).hexdigest() + '  release.zip\n')
@@ -72,7 +72,7 @@ class PackagingChecks(unittest.TestCase):
         self.run_script('deliver_bundle.py', '--app', self.app, '--output', target)
         unpacked = self.root / 'unpacked'
         subprocess.run(['ditto', '-x', '-k', str(target), str(unpacked)], check=True)
-        copied = unpacked / 'PersonalBoost.app/Contents/Frameworks/Sparkle.framework'
+        copied = unpacked / 'Thimlet.app/Contents/Frameworks/Sparkle.framework'
         self.assertTrue((copied / 'Sparkle').is_symlink())
         self.assertEqual((copied / 'Sparkle').read_bytes(), b'framework fixture')
 
@@ -107,7 +107,7 @@ class PackagingChecks(unittest.TestCase):
     def test_hardened_signature_allows_finder_automation(self):
         # A real Mach-O/signature checks the entitlement embedded by the same
         # signer as release builds, without requiring a Developer ID identity.
-        binary = self.app / 'Contents/MacOS/PersonalBoost'
+        binary = self.app / 'Contents/MacOS/Thimlet'
         shutil.copyfile('/usr/bin/true', binary)
         binary.chmod(0o755)
         self.run_script('sign_bundle.py', self.app, '--hardened-runtime')

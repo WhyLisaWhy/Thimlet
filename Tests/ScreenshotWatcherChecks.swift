@@ -34,10 +34,10 @@ private func markScreenshot(_ url: URL) throws {
 
 @MainActor
 private func withScreenshotFixture(_ body: (URL, NSPasteboard) async throws -> Void) async throws {
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PersonalBoost-ScreenshotChecks-\(UUID().uuidString)", isDirectory: true)
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Thimlet-ScreenshotChecks-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: folder) }
-    let board = NSPasteboard(name: NSPasteboard.Name("PersonalBoost-ScreenshotChecks-\(UUID().uuidString)"))
+    let board = NSPasteboard(name: NSPasteboard.Name("Thimlet-ScreenshotChecks-\(UUID().uuidString)"))
     defer { board.releaseGlobally() }
     board.clearContents()
     try requireScreenshot(board.setString("fixture sentinel", forType: .string), "Named test pasteboard unavailable; general clipboard was not used")

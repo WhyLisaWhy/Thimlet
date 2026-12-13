@@ -1,5 +1,5 @@
 import AppKit
-import PersonalBoostCore
+import ThimletCore
 
 private struct UICheckFailure: Error, CustomStringConvertible { let description: String }
 
@@ -57,7 +57,7 @@ private final class ReadProbe: @unchecked Sendable {
         }
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let domain = "PersonalBoost-UIChecks-\(UUID())"
+        let domain = "Thimlet-UIChecks-\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(domain)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
@@ -79,7 +79,7 @@ private final class ReadProbe: @unchecked Sendable {
             throw UICheckFailure(description: "First launch did not show native Settings")
         }
         let brandIcon = views(root).compactMap { $0 as? NSImageView }.first { $0.identifier?.rawValue == "brandIcon" }
-        try expect(brandIcon?.image != nil, "Settings is missing the PersonalBoost brand icon")
+        try expect(brandIcon?.image != nil, "Settings is missing the Thimlet brand icon")
         try expect(views(root).compactMap { ($0 as? NSTextField)?.stringValue }.contains("Everyday tools for your Mac."), "Settings is missing the brand tagline")
         guard let about = tabs.tabViewItems.first(where: { $0.label == "About & Updates" }) else {
             throw UICheckFailure(description: "Built-in update controls are missing")

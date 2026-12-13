@@ -1,5 +1,5 @@
 import AppKit
-import PersonalBoostCore
+import ThimletCore
 
 private final class FlippedDocumentView: NSView { override var isFlipped: Bool { true } }
 

@@ -66,7 +66,7 @@ permissions are provided to CI.
 ## Clean export
 
 ```sh
-python3 scripts/export_source.py --source . --output /tmp/PersonalBoost-clean
+python3 scripts/export_source.py --source . --output /tmp/Thimlet-clean
 ```
 
 The output path must not exist. Export rejects links/special files and copies
@@ -101,8 +101,7 @@ release procedure; the private helper intentionally refuses public repositories.
 
 ## Thimlet releases
 
-The visible app/archive name is now Thimlet. The 1.1 release remains named
-PersonalBoost. Follow [signed updater preparation](updating.md) for Thimlet releases;
+Follow [signed updater preparation](updating.md) for Thimlet releases;
 ZIP checksums alone do not authenticate automatic updates. The updater requires
 its own Ed25519 key in addition to any Apple signing identity.
 
@@ -113,5 +112,4 @@ scripts available alongside every binary release, with direct source download
 links in its release notes. Include the pinned Sparkle source/build-file links
 from NOTICE; do not remove its upstream notices. Verify those source downloads
 before delivery. Private recipients must have access to both source and binaries.
-Do not reuse the old no-sale wording in new release notes. Historical 1.1.0 and
-1.2.0 artifacts retain their original licenses and must not be silently replaced.
+Preserve prior license terms when referring to historical versions.

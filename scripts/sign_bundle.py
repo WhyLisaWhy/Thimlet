@@ -18,7 +18,7 @@ def sign_bundle(app, identity='-', hardened_runtime=False):
             subprocess.run([*command, str(path)], check=True)
     command = ['codesign', '--force', '--sign', identity, '--identifier', 'local.allen.PersonalBoost']
     if hardened_runtime or identity != '-':
-        command += ['--options', 'runtime', '--entitlements', str(Path(__file__).with_name('PersonalBoost.entitlements'))]
+        command += ['--options', 'runtime', '--entitlements', str(Path(__file__).with_name('Thimlet.entitlements'))]
     if identity != '-':
         command.append('--timestamp')
     subprocess.run([*command, str(app)], check=True)

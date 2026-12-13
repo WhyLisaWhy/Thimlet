@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 import stat
 
 
-def validate_members(members, app_name='PersonalBoost.app'):
+def validate_members(members, app_name='Thimlet.app'):
     """members maps canonical POSIX names to (file type, symlink target or None)."""
     framework = app_name + '/Contents/Frameworks/Sparkle.framework/'
     for name, (kind, target) in members.items():

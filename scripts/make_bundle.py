@@ -29,8 +29,8 @@ assert len(catalog) == 36 and len({x['id'] for x in catalog}) == 36
 app = args.output.resolve()
 (app / 'Contents/MacOS').mkdir(parents=True, exist_ok=True)
 (app / 'Contents/Resources').mkdir(parents=True, exist_ok=True)
-shutil.copyfile(args.executable, app / 'Contents/MacOS/PersonalBoost')
-(app / 'Contents/MacOS/PersonalBoost').chmod(0o755)
+shutil.copyfile(args.executable, app / 'Contents/MacOS/Thimlet')
+(app / 'Contents/MacOS/Thimlet').chmod(0o755)
 shutil.copyfile(root / 'LICENSE', app / 'Contents/Resources/LICENSE')
 shutil.copyfile(root / 'NOTICE', app / 'Contents/Resources/NOTICE')
 shutil.copyfile(root / 'LICENSE-FAQ.md', app / 'Contents/Resources/LICENSE-FAQ.md')
@@ -62,7 +62,7 @@ for action in catalog:
     services.append(record)
 info = {
     'CFBundleIdentifier': 'local.allen.PersonalBoost', 'CFBundleName': 'Thimlet',
-    'CFBundleDisplayName': 'Thimlet', 'CFBundleExecutable': 'PersonalBoost',
+    'CFBundleDisplayName': 'Thimlet', 'CFBundleExecutable': 'Thimlet',
     'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version, 'CFBundleVersion': build_number,
     'CFBundleInfoDictionaryVersion': '6.0', 'LSMinimumSystemVersion': '14.0',
     'LSUIElement': True, 'NSPrincipalClass': 'NSApplication',
