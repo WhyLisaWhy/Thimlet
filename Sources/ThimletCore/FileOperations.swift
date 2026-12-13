@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import Darwin
+import zlib
 
 public struct FileFailure: CustomStringConvertible, Sendable {
     public let url: URL
@@ -78,14 +79,12 @@ public enum FileOperations {
         case .sha384: return try digest(SHA384.self, url)
         case .sha512: return try digest(SHA512.self, url)
         case .crc32:
-            var crc: UInt32 = 0xffffffff
-            try readChunks(url) { data in
-                for byte in data {
-                    crc ^= UInt32(byte)
-                    for _ in 0..<8 { crc = (crc >> 1) ^ (0xedb88320 & (0 &- (crc & 1))) }
-                }
+            var crc: uLong = zlib.crc32(0, nil, 0)
+            try readChunks(url) { buffer in
+                guard let base = buffer.baseAddress?.assumingMemoryBound(to: Bytef.self) else { return }
+                crc = zlib.crc32(crc, base, uInt(buffer.count))
             }
-            return String(format: "%08x", crc ^ 0xffffffff)
+            return String(format: "%08x", UInt32(truncatingIfNeeded: crc))
         }
     }
 
@@ -106,6 +105,48 @@ public enum FileOperations {
     public static func identicalGroups(in urls: [URL], checkCancellation: () throws -> Void) throws -> ComparisonOutcome {
         try checkCancellation()
         var result = ComparisonOutcome(groups: [], failures: [])
+        if urls.count >= 2 {
+            var sizeBuckets: [off_t: [URL]] = [:]
+            var sizeOrder: [off_t] = []
+            for url in urls {
+                do {
+                    let fd = try openRegular(url)
+                    var info = stat()
+                    let ok = fstat(fd, &info) == 0
+                    close(fd)
+                    guard ok else { throw posixError("Read file attributes") }
+                    if sizeBuckets[info.st_size] == nil { sizeOrder.append(info.st_size) }
+                    sizeBuckets[info.st_size, default: []].append(url)
+                } catch is CancellationError { throw CancellationError() }
+                catch { result.failures.append(failure(url, error)) }
+            }
+            for size in sizeOrder {
+                guard let bucket = sizeBuckets[size] else { continue }
+                if bucket.count == 1 {
+                    result.groups.append(bucket)
+                    continue
+                }
+                var digests: [String: [Int]] = [:]
+                for url in bucket {
+                    try checkCancellation()
+                    do {
+                        let hash = try digest(SHA256.self, url, checkCancellation: checkCancellation)
+                        var matchingGroup: Int?
+                        for index in digests[hash, default: []] {
+                            if try equalFiles(result.groups[index][0], url, checkCancellation: checkCancellation) { matchingGroup = index; break }
+                        }
+                        if let index = matchingGroup { result.groups[index].append(url) }
+                        else {
+                            digests[hash, default: []].append(result.groups.count)
+                            result.groups.append([url])
+                        }
+                    } catch is CancellationError { throw CancellationError() }
+                    catch { result.failures.append(failure(url, error)) }
+                }
+            }
+            try checkCancellation()
+            return result
+        }
         var digests: [String: [Int]] = [:]
         for url in urls {
             try checkCancellation()
@@ -286,8 +327,10 @@ public enum FileOperations {
         }
     }
 
+    private static let linkDetector: NSDataDetector? = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     public static func extractURLs(from text: String) -> [URL] {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
+        guard let detector = linkDetector else { return [] }
         var seen = Set<String>()
         return detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
             guard let url = match.url, url.scheme != nil, seen.insert(url.absoluteString).inserted else { return nil }
@@ -355,16 +398,57 @@ public enum FileOperations {
         }
     }
 
+    private static func pathComponents(_ path: String) -> [Substring] {
+        path.split(separator: "/", omittingEmptySubsequences: true)
+    }
+
+    private static func isComponentAncestor(_ ancestor: [Substring], of candidate: [Substring]) -> Bool {
+        guard ancestor.count <= candidate.count else { return false }
+        for i in ancestor.indices where ancestor[i] != candidate[i] { return false }
+        return true
+    }
+
     private static func overlappingSelections(_ urls: [URL]) -> Set<Int> {
+        guard urls.count >= 2 else { return [] }
+        // Sort by path-component arrays so every directory immediately precedes
+        // all of its descendants without intervening siblings like "/A-archive".
+        let entries: [(index: Int, components: [Substring], isDir: Bool)] = urls.enumerated().map { index, url in
+            let components = pathComponents(canonicalEntry(url))
+            let isDir = (try? metadata(url)).map(isDirectory) == true
+            return (index, components, isDir)
+        }.sorted { lhs, rhs in
+            lhs.components.lexicographicallyPrecedes(rhs.components)
+        }
+
         var rejected = Set<Int>()
-        for i in urls.indices {
-            for j in urls.indices where j > i {
-                let a = canonicalEntry(urls[i]), b = canonicalEntry(urls[j])
-                if a == b || ((try? metadata(urls[i])).map(isDirectory) == true && contains(a, b)) || ((try? metadata(urls[j])).map(isDirectory) == true && contains(b, a)) {
-                    rejected.insert(i); rejected.insert(j)
-                }
+        // Each active directory ancestor tracks whether any descendant matched it,
+        // propagating upward on pop in O(1) amortized time (strict O(N log N) overall).
+        var ancestors: [(index: Int, components: [Substring], hasOverlap: Bool)] = []
+        func popAncestor() {
+            let top = ancestors.removeLast()
+            if top.hasOverlap {
+                rejected.insert(top.index)
+                if !ancestors.isEmpty { ancestors[ancestors.count - 1].hasOverlap = true }
             }
         }
+        for i in entries.indices {
+            let current = entries[i]
+            if i > 0 && entries[i - 1].components == current.components {
+                rejected.insert(entries[i - 1].index)
+                rejected.insert(current.index)
+            }
+            while let last = ancestors.last, !isComponentAncestor(last.components, of: current.components) {
+                popAncestor()
+            }
+            if !ancestors.isEmpty {
+                rejected.insert(current.index)
+                ancestors[ancestors.count - 1].hasOverlap = true
+            }
+            if current.isDir {
+                ancestors.append((current.index, current.components, false))
+            }
+        }
+        while !ancestors.isEmpty { popAncestor() }
         return rejected
     }
 
@@ -396,11 +480,14 @@ public enum FileOperations {
         }
     }
     private static func isDirectory(_ info: stat) -> Bool { info.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) }
+    private static let knownPackages: Set<String> = [
+        "app", "bundle", "framework", "plugin", "kext", "rtfd", "pages", "numbers",
+        "key", "photoslibrary", "photolibrary", "xcodeproj", "xcworkspace", "playground"
+    ]
     private static func isPackage(_ url: URL) throws -> Bool {
         // Recognize common package formats even without Launch Services registration
         // (for example, on a fresh Mac without the creating application).
-        let known = ["app", "bundle", "framework", "plugin", "kext", "rtfd", "pages", "numbers", "key", "photoslibrary", "photolibrary", "xcodeproj", "xcworkspace", "playground"]
-        return try known.contains(url.pathExtension.lowercased()) || url.resourceValues(forKeys: [.isPackageKey]).isPackage == true
+        return try knownPackages.contains(url.pathExtension.lowercased()) || url.resourceValues(forKeys: [.isPackageKey]).isPackage == true
     }
     private static func isSymlink(_ info: stat) -> Bool { info.st_mode & mode_t(S_IFMT) == mode_t(S_IFLNK) }
     private static func isRegular(_ info: stat) -> Bool { info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) }
@@ -456,41 +543,80 @@ public enum FileOperations {
             throw FileOperationError(message: "The file changed while it was being read. Try again when it is no longer being edited.")
         }
     }
-    private static func readChunks(_ url: URL, checkCancellation: () throws -> Void = {}, consume: (Data) throws -> Void) throws {
+    private static func readChunks(_ url: URL, checkCancellation: () throws -> Void = {}, consume: (UnsafeRawBufferPointer) throws -> Void) throws {
         let descriptor = try openRegular(url)
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        defer { try? handle.close() }
+        defer { close(descriptor) }
         var before = stat()
         guard fstat(descriptor, &before) == 0 else { throw posixError("Read file attributes") }
+        _ = fcntl(descriptor, F_RDAHEAD, 1)
+        if before.st_size > 4 * 1024 * 1024 { _ = fcntl(descriptor, F_NOCACHE, 1) }
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: chunkSize, alignment: 64)
+        defer { buffer.deallocate() }
         while true {
             try checkCancellation()
-            guard let data = try handle.read(upToCount: chunkSize), !data.isEmpty else { break }
-            try consume(data)
+            var received = 0
+            while received < chunkSize {
+                let n = Darwin.read(descriptor, buffer.advanced(by: received), chunkSize - received)
+                if n > 0 { received += n }
+                else if n == 0 { break }
+                else if errno == EINTR { continue }
+                else { throw posixError("Read file") }
+            }
+            if received == 0 { break }
+            try consume(UnsafeRawBufferPointer(start: buffer, count: received))
         }
         try unchanged(before, descriptor)
     }
+    private static let hexDigits: [UInt8] = Array("0123456789abcdef".utf8)
     private static func digest<H: HashFunction>(_ type: H.Type, _ url: URL, checkCancellation: () throws -> Void = {}) throws -> String {
         var hasher = H()
-        try readChunks(url, checkCancellation: checkCancellation) { hasher.update(data: $0) }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        try readChunks(url, checkCancellation: checkCancellation) { hasher.update(bufferPointer: $0) }
+        let finalized = hasher.finalize()
+        var out = [UInt8]()
+        out.reserveCapacity(H.Digest.byteCount * 2)
+        for byte in finalized {
+            out.append(hexDigits[Int(byte >> 4)])
+            out.append(hexDigits[Int(byte & 0x0f)])
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+    private static func readExact(_ descriptor: Int32, into buffer: UnsafeMutableRawPointer, maxCount: Int) throws -> Int {
+        var total = 0
+        while total < maxCount {
+            let n = Darwin.read(descriptor, buffer.advanced(by: total), maxCount - total)
+            if n > 0 { total += n }
+            else if n == 0 { break }
+            else if errno == EINTR { continue }
+            else { throw posixError("Read comparison file") }
+        }
+        return total
     }
     private static func equalFiles(_ a: URL, _ b: URL, checkCancellation: () throws -> Void = {}) throws -> Bool {
         let aDescriptor = try openRegular(a)
-        let aHandle = FileHandle(fileDescriptor: aDescriptor, closeOnDealloc: true)
-        defer { try? aHandle.close() }
+        defer { close(aDescriptor) }
         let bDescriptor = try openRegular(b)
-        let bHandle = FileHandle(fileDescriptor: bDescriptor, closeOnDealloc: true)
-        defer { try? bHandle.close() }
+        defer { close(bDescriptor) }
         var aInfo = stat(), bInfo = stat()
         guard fstat(aDescriptor, &aInfo) == 0, fstat(bDescriptor, &bInfo) == 0 else { throw posixError("Read comparison attributes") }
         var same = aInfo.st_size == bInfo.st_size
-        if same {
+        if same && aInfo.st_size > 0 {
+            _ = fcntl(aDescriptor, F_RDAHEAD, 1)
+            _ = fcntl(bDescriptor, F_RDAHEAD, 1)
+            if aInfo.st_size > 4 * 1024 * 1024 {
+                _ = fcntl(aDescriptor, F_NOCACHE, 1)
+                _ = fcntl(bDescriptor, F_NOCACHE, 1)
+            }
+            let leftBuf = UnsafeMutableRawPointer.allocate(byteCount: chunkSize, alignment: 64)
+            let rightBuf = UnsafeMutableRawPointer.allocate(byteCount: chunkSize, alignment: 64)
+            defer { leftBuf.deallocate(); rightBuf.deallocate() }
             while true {
                 try checkCancellation()
-                let left = try aHandle.read(upToCount: chunkSize) ?? Data()
-                let right = try bHandle.read(upToCount: chunkSize) ?? Data()
-                if left != right { same = false; break }
-                if left.isEmpty { break }
+                let leftCount = try readExact(aDescriptor, into: leftBuf, maxCount: chunkSize)
+                let rightCount = try readExact(bDescriptor, into: rightBuf, maxCount: chunkSize)
+                if leftCount != rightCount || (leftCount > 0 && memcmp(leftBuf, rightBuf, leftCount) != 0) {
+                    same = false; break
+                }
+                if leftCount == 0 { break }
             }
         }
         try unchanged(aInfo, aDescriptor)

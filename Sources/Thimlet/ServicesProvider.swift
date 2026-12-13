@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import ImageIO
 import ThimletCore
 import Vision
@@ -303,12 +304,45 @@ final class ServicesProvider: NSObject {
         guard !urls.isEmpty else { throw AppFailure(message: "Select text or one or more text files.") }
         var total = 0
         var contents: [String] = []
+        contents.reserveCapacity(urls.count)
         for url in urls {
-            let attributes = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-            guard attributes.isRegularFile == true else { throw AppFailure(message: "Text contents require regular files: \(url.path)") }
-            guard let size = attributes.fileSize, size <= textLimit - total else { throw AppFailure(message: "Selected text contents exceed the 32 MB limit: \(url.path)") }
-            let data = try Data(contentsOf: url, options: .mappedIfSafe)
-            guard data.count <= textLimit - total else { throw AppFailure(message: "Selected text contents exceed the 32 MB limit.") }
+            guard url.isFileURL, !url.path.contains("\0"), !url.absoluteString.contains("%00") else {
+                throw AppFailure(message: "Invalid file path: \(url.path)")
+            }
+            let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+            guard fd >= 0 else {
+                if errno == ELOOP { throw AppFailure(message: "Text contents require regular files: \(url.path)") }
+                throw AppFailure(message: "Could not open file: \(url.path)")
+            }
+            defer { close(fd) }
+            var info = stat()
+            guard fstat(fd, &info) == 0, info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) else {
+                throw AppFailure(message: "Text contents require regular files: \(url.path)")
+            }
+            let remaining = textLimit - total
+            guard info.st_size >= 0, info.st_size <= off_t(remaining) else {
+                throw AppFailure(message: "Selected text contents exceed the 32 MB limit: \(url.path)")
+            }
+            var data = Data()
+            let expected = Int(info.st_size)
+            data.reserveCapacity(expected)
+            let chunk = UnsafeMutableRawPointer.allocate(byteCount: 64 * 1024, alignment: 16)
+            defer { chunk.deallocate() }
+            while true {
+                let n = Darwin.read(fd, chunk, 64 * 1024)
+                if n > 0 {
+                    guard data.count + n <= remaining else {
+                        throw AppFailure(message: "Selected text contents exceed the 32 MB limit.")
+                    }
+                    data.append(chunk.assumingMemoryBound(to: UInt8.self), count: n)
+                } else if n == 0 {
+                    break
+                } else if errno == EINTR {
+                    continue
+                } else {
+                    throw AppFailure(message: "Could not read file: \(url.path)")
+                }
+            }
             total += data.count
             let utf16 = data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF])
             guard let text = String(data: data, encoding: .utf8) ?? (utf16 ? String(data: data, encoding: .utf16) : nil), !text.contains("\0") else {
@@ -427,9 +461,13 @@ final class ServicesProvider: NSObject {
     /// Process arguments are passed directly. Selected paths and shortcut names
     /// never become shell source, AppleScript source, or executable arguments.
     nonisolated static func command(_ executable: String, arguments: [String]) throws -> String {
+        guard !executable.contains("\0"), !arguments.contains(where: { $0.contains("\0") }) else {
+            throw AppFailure(message: "Invalid command arguments.")
+        }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
+        process.standardInput = FileHandle.nullDevice
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
@@ -466,15 +504,51 @@ final class ServicesProvider: NSObject {
         var codes: [String] = []
         var failures: [String] = []
         var seen = Set<String>()
+        let maxImageBytes = 128 * 1024 * 1024
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
         for url in urls {
             do {
-                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else {
+                guard url.isFileURL, !url.path.contains("\0"), !url.absoluteString.contains("%00") else {
+                    throw AppFailure(message: "Invalid file path.")
+                }
+                let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+                guard fd >= 0 else { throw AppFailure(message: "Not a supported image.") }
+                let imageData: Data
+                do {
+                    defer { close(fd) }
+                    var info = stat()
+                    guard fstat(fd, &info) == 0,
+                          info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+                          info.st_size > 0, info.st_size <= off_t(maxImageBytes) else {
+                        throw AppFailure(message: "Not a supported image.")
+                    }
+                    var data = Data()
+                    data.reserveCapacity(Int(info.st_size))
+                    let chunk = UnsafeMutableRawPointer.allocate(byteCount: 64 * 1024, alignment: 16)
+                    defer { chunk.deallocate() }
+                    while true {
+                        let n = Darwin.read(fd, chunk, 64 * 1024)
+                        if n > 0 {
+                            guard data.count + n <= maxImageBytes else {
+                                throw AppFailure(message: "Image exceeds the 128 MB limit.")
+                            }
+                            data.append(chunk.assumingMemoryBound(to: UInt8.self), count: n)
+                        } else if n == 0 {
+                            break
+                        } else if errno == EINTR {
+                            continue
+                        } else {
+                            throw AppFailure(message: "Could not read image.")
+                        }
+                    }
+                    imageData = data
+                }
+                guard let source = CGImageSourceCreateWithData(imageData as CFData, nil), CGImageSourceGetCount(source) > 0 else {
                     throw AppFailure(message: "Not a supported image.")
                 }
                 for index in 0..<CGImageSourceGetCount(source) {
                     guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else { throw AppFailure(message: "Could not decode image frame \(index + 1).") }
-                    let request = VNDetectBarcodesRequest()
-                    request.symbologies = [.qr]
                     try VNImageRequestHandler(cgImage: image).perform([request])
                     for observation in request.results ?? [] {
                         if let payload = observation.payloadStringValue, seen.insert(payload).inserted { codes.append(payload) }

@@ -32,10 +32,14 @@ sdk_path=$(xcrun --sdk macosx --show-sdk-path)
 THIMLET_EXPECTED_SDK=$(xcrun --sdk macosx --show-sdk-version)
 export THIMLET_EXPECTED_SDK
 build=(swift build --disable-sandbox --scratch-path "$stage/build" --cache-path "$package_cache"
-       --arch "$arch" -c release -Xswiftc -Xclang-linker -Xswiftc -isysroot
+       --arch "$arch" -c release
+       -Xswiftc -Osize -Xswiftc -whole-module-optimization
+       -Xlinker -dead_strip
+       -Xswiftc -Xclang-linker -Xswiftc -isysroot
        -Xswiftc -Xclang-linker -Xswiftc "$sdk_path")
 "${build[@]}" -j 4
 executable="$("${build[@]}" --show-bin-path)/Thimlet"
+strip -x "$executable"
 cat > "$stage/catalog.swift" <<'SWIFT'
 import Foundation
 @main struct Catalog {
@@ -50,9 +54,8 @@ swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/Th
 "$stage/catalog" > "$stage/catalog.json"
 staged_app="$stage/Thimlet.app"
 mkdir -p "$staged_app/Contents/Resources"
-swiftc -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/Thimlet/Brand.swift scripts/MakeIcon.swift -o "$stage/make-icon"
-"$stage/make-icon" "$stage/AppIcon.iconset"
-iconutil -c icns "$stage/AppIcon.iconset" -o "$staged_app/Contents/Resources/AppIcon.icns"
+swiftc -O -swift-version 5 -module-cache-path "$CLANG_MODULE_CACHE_PATH" Sources/Thimlet/Brand.swift scripts/MakeIcon.swift -lz -o "$stage/make-icon"
+"$stage/make-icon" "$staged_app/Contents/Resources/AppIcon.icns"
 framework=$(python3 scripts/locate_sparkle.py "$stage/build")
 python3 scripts/make_bundle.py --executable "$executable" --catalog "$stage/catalog.json" --output "$staged_app" --arch "$arch" --framework "$framework"
 python3 scripts/sign_bundle.py "$staged_app" --identity "$identity"

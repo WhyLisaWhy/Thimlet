@@ -41,6 +41,9 @@ final class FinderBridge {
         return (1...result.numberOfItems).compactMap { result.atIndex($0)?.stringValue }.map { URL(fileURLWithPath: $0) }
     }
     func select(_ urls: [URL]) throws {
+        for url in urls where !url.isFileURL || url.path.contains("\0") {
+            throw AppFailure(message: "Invalid file path for Finder selection.")
+        }
         let paths = urls.map { "(POSIX file \(AppleScriptLiteral.quote($0.path)) as alias)" }.joined(separator: ", ")
         _ = try execute("tell application \"Finder\" to set selection to {\(paths)}")
     }

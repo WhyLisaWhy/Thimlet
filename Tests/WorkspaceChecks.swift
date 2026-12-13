@@ -50,6 +50,59 @@ func runWorkspaceChecks() throws {
         do { try ImageExport.convert(png, to: target, pixels: 12, quality: 0.8) } catch { rejected = true }
         try check(rejected, "Image export overwrote an existing file")
     }
+    // Security: ImageExport must refuse symlink inputs and symlink outputs.
+    let symlinkImg = root.appendingPathComponent("link-source.png")
+    try fm.createSymbolicLink(at: symlinkImg, withDestinationURL: png.standardizedFileURL)
+    var rejectedSymlinkIn = false
+    do { try ImageExport.convert(symlinkImg, to: root.appendingPathComponent("from-link.png"), pixels: 32, quality: 0.8) } catch { rejectedSymlinkIn = true }
+    try check(rejectedSymlinkIn, "Image export followed symlink input")
+    let symlinkOut = root.appendingPathComponent("link-dest.png")
+    try fm.createSymbolicLink(at: symlinkOut, withDestinationURL: root.appendingPathComponent("nonexistent.png"))
+    var rejectedSymlinkOut = false
+    do { try ImageExport.convert(png, to: symlinkOut, pixels: 32, quality: 0.8) } catch { rejectedSymlinkOut = true }
+    try check(rejectedSymlinkOut, "Image export followed symlink output")
+    // Performance + correctness: same-size >8KB files with differing prefixes and matching pairs.
+    let bigDir = root.appendingPathComponent("big", isDirectory: true)
+    try fm.createDirectory(at: bigDir, withIntermediateDirectories: false)
+    let bigA = bigDir.appendingPathComponent("a.bin")
+    let bigB = bigDir.appendingPathComponent("b.bin")
+    let bigC = bigDir.appendingPathComponent("c.bin")
+    try Data(repeating: 0x11, count: 16384).write(to: bigA)
+    try Data(repeating: 0x11, count: 16384).write(to: bigB)
+    try Data(repeating: 0x22, count: 16384).write(to: bigC)
+    let bigDupes = try FolderScan.duplicates([bigDir])
+    try check(bigDupes.groups.count == 1 && bigDupes.groups[0].count == 2 && bigDupes.failures.isEmpty, "Prefix-filtered duplicate scan failed")
+    let crcA = try FileOperations.checksum(of: bigA, using: .crc32)
+    let crcB = try FileOperations.checksum(of: bigB, using: .crc32)
+    let crcC = try FileOperations.checksum(of: bigC, using: .crc32)
+    try check(crcA == crcB, "CRC32 mismatch on identical files")
+    try check(crcA != crcC, "CRC32 collision on distinct files")
+    // Security/correctness (H1): overlapping selections with intervening siblings
+    // whose characters sort before '/' (e.g. '-', ' ', '.') must still be rejected.
+    let ovRoot = root.appendingPathComponent("overlap", isDirectory: true)
+    let ovDst = root.appendingPathComponent("overlap-dst", isDirectory: true)
+    let dirA = ovRoot.appendingPathComponent("A", isDirectory: true)
+    let dirAChild = dirA.appendingPathComponent("child.txt")
+    let sibHyphen = ovRoot.appendingPathComponent("A-archive")
+    let sibSpace = ovRoot.appendingPathComponent("A copy")
+    let sibDot = ovRoot.appendingPathComponent("A.bak")
+    try fm.createDirectory(at: dirA, withIntermediateDirectories: true)
+    try fm.createDirectory(at: ovDst, withIntermediateDirectories: true)
+    try Data("x".utf8).write(to: dirAChild)
+    try Data("y".utf8).write(to: sibHyphen)
+    try Data("z".utf8).write(to: sibSpace)
+    try Data("w".utf8).write(to: sibDot)
+    for combo in [
+        [dirA, sibHyphen, dirAChild],
+        [dirAChild, sibHyphen, dirA],
+        [dirA, sibSpace, sibDot, dirAChild],
+    ] {
+        var overlapRejected = false
+        do { _ = try FileOperations.planMoves(combo, to: ovDst) } catch { overlapRejected = true }
+        try check(overlapRejected, "Failed to reject overlapping selection with intervening sibling")
+    }
+    let nonOverlap = try FileOperations.planMoves([dirA, sibHyphen, sibSpace, sibDot], to: ovDst)
+    try check(nonOverlap.count == 4, "Incorrectly rejected non-overlapping siblings")
     let screen = CGRect(x: -1701, y: -83, width: 1701, height: 987)
     let thirds = [Snap.firstThird, .middleThird, .lastThird].map { $0.frame(in: screen) }
     try check(thirds[0].maxX == thirds[1].minX && thirds[1].maxX == thirds[2].minX && thirds[2].maxX == 0, "Incorrect thirds")

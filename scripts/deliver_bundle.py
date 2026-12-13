@@ -33,14 +33,14 @@ def deliver(source, destination):
     else:
         with tempfile.TemporaryDirectory(prefix='.Thimlet-delivery-', dir=destination.parent) as folder:
             staged = Path(folder) / 'app.zip'
-            with zipfile.ZipFile(staged, 'x', zipfile.ZIP_DEFLATED) as archive:
+            with zipfile.ZipFile(staged, 'x', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
                 for path in members:
                     if path.is_file() or path.is_symlink():
                         entry = zipfile.ZipInfo(str(Path(source.name) / path.relative_to(source)))
                         entry.create_system = 3
                         entry.external_attr = path.lstat().st_mode << 16
                         entry.compress_type = zipfile.ZIP_DEFLATED
-                        archive.writestr(entry, os.readlink(path).encode('utf-8') if path.is_symlink() else path.read_bytes())
+                        archive.writestr(entry, os.readlink(path).encode('utf-8') if path.is_symlink() else path.read_bytes(), compresslevel=9)
             digest = hashlib.sha256(staged.read_bytes()).hexdigest()
             staged_checksum = Path(folder) / 'checksum'
             staged_checksum.write_text(f'{digest}  {destination.name}\n')

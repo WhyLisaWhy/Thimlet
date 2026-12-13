@@ -36,9 +36,13 @@ final class BackgroundRuntime {
     private var tap: CFMachPort?
     private var tapSource: CFRunLoopSource?
     private var timer: Timer?
+    private var conflictTimer: Timer?
     private let clipboard: NSPasteboard
     private let uptime: () -> TimeInterval
     private var clipboardExpiry: ClipboardExpiry
+    private var cachedFeatures: Set<RuntimeFeature> = []
+    private var modifiedSystemAXTimeout = false
+    private let systemWideElement = AXUIElementCreateSystemWide()
     private struct SavedFrame { let element: AXUIElement; let original: CGRect }
     private var savedFrames: [CFHashCode: SavedFrame] = [:]
     private var observers: [NSObjectProtocol] = []
@@ -58,6 +62,7 @@ final class BackgroundRuntime {
     func start(screenshotFolder: URL) throws {
         stop()
         let enabled = features()
+        cachedFeatures = enabled
         if enabled.contains(where: { $0.needsAccessibility }) && !AXIsProcessTrusted() {
             throw AppFailure(message: "Allow Thimlet in System Settings → Privacy & Security → Accessibility, then enable it here.")
         }
@@ -65,13 +70,23 @@ final class BackgroundRuntime {
             throw AppFailure(message: "Supercharge is running. Quit it before enabling Thimlet background features to avoid conflicting controls.")
         }
         do {
-            if !enabled.isDisjoint(with: [.fillWindows, .minimizeDock, .newFinderFile]) { try startEventTap() }
+            if !enabled.isDisjoint(with: [.fillWindows, .minimizeDock, .newFinderFile]) { try startEventTap(for: enabled) }
             if enabled.contains(.copyScreenshots) { try screenshots.start(folder: screenshotFolder) }
             if enabled.contains(.screenshotMarkup) { markup.start() }
             clipboardExpiry = ClipboardExpiry(changeCount: clipboard.changeCount, now: uptime())
-            let heartbeat = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
-            timer = heartbeat
-            RunLoop.main.add(heartbeat, forMode: .common)
+            // Dedicated predictable fallback conflict check (2s, small tolerance)
+            // separate from feature timers; Workspace notifications handle normal launches immediately.
+            let conflict = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.checkConflict() } }
+            conflict.tolerance = 0.2
+            conflictTimer = conflict
+            RunLoop.main.add(conflict, forMode: .common)
+            if enabled.contains(.clearClipboard) || enabled.contains(.screenshotMarkup) {
+                let interval: TimeInterval = enabled.contains(.clearClipboard) ? 0.5 : 2.0
+                let heartbeat = Timer(timeInterval: interval, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+                heartbeat.tolerance = interval * 0.25
+                timer = heartbeat
+                RunLoop.main.add(heartbeat, forMode: .common)
+            }
             observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clearForSleep() } })
             observers.append(DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clearForSleep() } })
             observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
@@ -87,30 +102,49 @@ final class BackgroundRuntime {
     }
     func stop() {
         conflictPolicy.stop(); timer?.invalidate(); timer = nil
+        conflictTimer?.invalidate(); conflictTimer = nil
         screenshots.stop(); markup.stop()
         for token in observers { NSWorkspace.shared.notificationCenter.removeObserver(token); DistributedNotificationCenter.default().removeObserver(token) }
         observers.removeAll()
         if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }
         if let tapSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), tapSource, .commonModes) }
+        if modifiedSystemAXTimeout {
+            AXUIElementSetMessagingTimeout(systemWideElement, 0)
+            modifiedSystemAXTimeout = false
+        }
         tap = nil; tapSource = nil; suppressedMouseUp = false; suppressedKeyUp = false
     }
-    private func tick() {
-        // Services can launch an app without a Workspace launch notification.
-        // Recheck before any periodic work so the original utility also pauses
-        // Thimlet when launched through a registered Service.
-        if active && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.sindresorhus.Supercharge").isEmpty {
+    private func checkConflict() {
+        guard active else { return }
+        if !NSRunningApplication.runningApplications(withBundleIdentifier: "com.sindresorhus.Supercharge").isEmpty {
             stop(); pausedForConflict()
             report("Thimlet paused because Supercharge launched. Quit one utility before enabling the other.")
-            return
         }
-        if active && features().contains(.screenshotMarkup) { markup.discoverPreviewProcess() }
-        guard active, features().contains(.clearClipboard) else { return }
+    }
+    private func tick() {
+        guard active else { return }
+        if cachedFeatures.contains(.screenshotMarkup) { markup.discoverPreviewProcess() }
+        guard cachedFeatures.contains(.clearClipboard) else { return }
         if clipboardExpiry.shouldClear(changeCount: clipboard.changeCount, now: uptime()) { clipboard.clearContents() }
     }
-    private func clearForSleep() { if active && features().contains(.clearClipboard) { clipboard.clearContents() } }
-    private func startEventTap() throws {
-        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .keyDown, .keyUp]
+    private func clearForSleep() { if active && cachedFeatures.contains(.clearClipboard) { clipboard.clearContents() } }
+    private func startEventTap(for enabled: Set<RuntimeFeature>) throws {
+        // Least-privilege event mask: only intercept keystrokes if Option+N is
+        // enabled, and only intercept mouse clicks if window/Dock tools are enabled.
+        var types: [CGEventType] = []
+        let needsMouse = enabled.contains(.fillWindows) || enabled.contains(.minimizeDock)
+        if needsMouse {
+            types.append(contentsOf: [.leftMouseDown, .leftMouseUp])
+        }
+        if enabled.contains(.newFinderFile) {
+            types.append(contentsOf: [.keyDown, .keyUp])
+        }
+        guard !types.isEmpty else { return }
         let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
+        if needsMouse {
+            AXUIElementSetMessagingTimeout(systemWideElement, 0.08)
+            modifiedSystemAXTimeout = true
+        }
         guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask, callback: { _, type, event, pointer in
             guard let pointer else { return Unmanaged.passUnretained(event) }
             return MainActor.assumeIsolated {
@@ -132,7 +166,7 @@ final class BackgroundRuntime {
         if type == .leftMouseUp, suppressedMouseUp { suppressedMouseUp = false; return nil }
         if type == .keyUp, event.getIntegerValueField(.keyboardEventKeycode) == 45, suppressedKeyUp { suppressedKeyUp = false; return nil }
         guard active else { return Unmanaged.passUnretained(event) }
-        let enabled = features()
+        let enabled = cachedFeatures
         let modifiers = event.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate])
         if type == .keyDown, enabled.contains(.newFinderFile), modifiers == .maskAlternate,
            event.getIntegerValueField(.keyboardEventKeycode) == 45,
@@ -140,12 +174,13 @@ final class BackgroundRuntime {
             if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { DispatchQueue.main.async { [weak self] in self?.createFinderFile() } }
             suppressedKeyUp = true; return nil
         }
-        guard type == .leftMouseDown, modifiers.isEmpty else { return Unmanaged.passUnretained(event) }
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.08)
+        guard type == .leftMouseDown, modifiers.isEmpty,
+              enabled.contains(.fillWindows) || enabled.contains(.minimizeDock) else {
+            return Unmanaged.passUnretained(event)
+        }
         var found: AXUIElement?
         let point = event.location
-        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success, let element = found else { return Unmanaged.passUnretained(event) }
+        guard AXUIElementCopyElementAtPosition(systemWideElement, Float(point.x), Float(point.y), &found) == .success, let element = found else { return Unmanaged.passUnretained(event) }
         let subrole: String = value(element, kAXSubroleAttribute) ?? ""
         if enabled.contains(.fillWindows), ["AXFullScreenButton", "AXZoomButton"].contains(subrole), let window: AXUIElement = value(element, kAXWindowAttribute) {
             guard canSet(window, kAXPositionAttribute), canSet(window, kAXSizeAttribute) else { return Unmanaged.passUnretained(event) }

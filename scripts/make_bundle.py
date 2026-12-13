@@ -36,7 +36,36 @@ shutil.copyfile(root / 'NOTICE', app / 'Contents/Resources/NOTICE')
 shutil.copyfile(root / 'LICENSE-FAQ.md', app / 'Contents/Resources/LICENSE-FAQ.md')
 shutil.copyfile(root / 'docs/Sparkle-LICENSE.txt', app / 'Contents/Resources/Sparkle-LICENSE.txt')
 if args.framework:
-    shutil.copytree(args.framework, app / 'Contents/Frameworks/Sparkle.framework', symlinks=True)
+    dest_fw = app / 'Contents/Frameworks/Sparkle.framework'
+    shutil.copytree(args.framework, dest_fw, symlinks=True)
+    # Remove compile-time headers/modules unused at runtime.
+    for unused in ['Headers', 'PrivateHeaders', 'Modules',
+                   'Versions/B/Headers', 'Versions/B/PrivateHeaders', 'Versions/B/Modules']:
+        target = dest_fw / unused
+        if target.is_symlink() or target.is_file():
+            target.unlink()
+        elif target.is_dir():
+            shutil.rmtree(target)
+    # Thin fat Sparkle binaries to the single packaged architecture and verify all helpers.
+    for rel in ['Versions/B/Sparkle',
+                'Versions/B/Autoupdate',
+                'Versions/B/Updater.app/Contents/MacOS/Updater',
+                'Versions/B/XPCServices/Downloader.xpc/Contents/MacOS/Downloader',
+                'Versions/B/XPCServices/Installer.xpc/Contents/MacOS/Installer']:
+        bin_path = dest_fw / rel
+        if not bin_path.is_file():
+            raise SystemExit(f'Missing expected Sparkle binary: {rel}')
+        archs = subprocess.check_output(['lipo', '-archs', str(bin_path)], text=True).split()
+        if args.arch not in archs:
+            raise SystemExit(f'Sparkle binary {rel} does not support {args.arch}: {archs}')
+        if len(archs) > 1:
+            thinned = bin_path.with_suffix('.thin')
+            subprocess.run(['lipo', '-thin', args.arch, str(bin_path), '-output', str(thinned)], check=True)
+            shutil.copymode(bin_path, thinned)
+            thinned.replace(bin_path)
+        final_archs = subprocess.check_output(['lipo', '-archs', str(bin_path)], text=True).split()
+        if final_archs != [args.arch]:
+            raise SystemExit(f'Sparkle binary {rel} architecture mismatch after thinning: {final_archs}')
 updates = json.loads((root / 'updates/config.json').read_text())
 if len(base64.b64decode(updates['publicKey'], validate=True)) != 32:
     raise SystemExit('Update signing public key must be 32 bytes')

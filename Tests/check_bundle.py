@@ -42,6 +42,14 @@ assert '@rpath/Sparkle.framework/Versions/B/Sparkle' in dependencies
 assert not any(line.strip().startswith(('/Users/', '/private/tmp/', '/tmp/')) for line in dependencies.splitlines()[1:])
 if args.arch:
     assert subprocess.check_output(['lipo', '-archs', str(binary)], text=True).strip() == args.arch
+    for rel in ['Versions/B/Sparkle',
+                'Versions/B/Autoupdate',
+                'Versions/B/Updater.app/Contents/MacOS/Updater',
+                'Versions/B/XPCServices/Downloader.xpc/Contents/MacOS/Downloader',
+                'Versions/B/XPCServices/Installer.xpc/Contents/MacOS/Installer']:
+        helper = framework / rel
+        assert helper.is_file(), f'Missing Sparkle helper: {rel}'
+        assert subprocess.check_output(['lipo', '-archs', str(helper)], text=True).strip() == args.arch, f'Sparkle helper {rel} arch mismatch'
 load_commands = subprocess.check_output(['vtool', '-show-build', str(binary)], text=True)
 assert re.findall(r'\bminos\s+(\S+)', load_commands) == ['14.0'], 'Binary deployment floor differs from macOS 14'
 if expected_sdk := os.environ.get('THIMLET_EXPECTED_SDK'):

@@ -34,6 +34,7 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
     private let noResults = NSTextField(labelWithString: "No matching settings")
     private var nav: [String: NSButton] = [:]
     private var groups: [String: NSStackView] = [:]
+    private var searchIndex: [String: String] = [:]
     private let history = NSButton(checkboxWithTitle: "Remember copied text and images", target: nil, action: nil)
     private let divider = NSButton(checkboxWithTitle: "Organize menu bar icons", target: nil, action: nil)
     private let limit = NSPopUpButton()
@@ -199,6 +200,7 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
             groups[title]?.addArrangedSubview(reset)
         }
         tabs.delegate = self; navigate("Overview")
+        buildSearchIndex()
         refresh()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
@@ -258,6 +260,7 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
         let input = CGPreflightListenEventAccess() ? "allowed" : "not granted"
         permissionLabel.stringValue = "Accessibility: \(access)\nInput Monitoring: \(input)\nFinder Automation: \(controller.finderStatus)"
         folderLabel.stringValue = controller.screenshotFolder.path
+        buildSearchIndex()
     }
     func refreshKeepAwake() {
         let currentDuration = controller.keepAwake.duration
@@ -292,7 +295,7 @@ final class SettingsWindow: NSWindowController, NSSearchFieldDelegate, NSTabView
     @objc private func restoreSystem() { controller.restoreSystemChanges() }
     @objc private func openAccessibility() { controller.openAccessibility() }
     @objc private func checkFinder() { controller.testFinder(); refresh() }
-    @objc private func refreshClicked() { refresh() }
+    @objc private func refreshClicked() { controller.preferences.invalidateCache(); refresh() }
     @objc private func chooseFolder() { controller.chooseScreenshotFolder() }
     @objc private func runService() {
         let index = actionPicker.indexOfSelectedItem
@@ -368,12 +371,17 @@ extension SettingsWindow {
         for (page, button) in nav { button.state = page == title ? .on : .off }
     }
     func controlTextDidChange(_ obj: Notification) { filter() }
+    private func buildSearchIndex() {
+        for name in pageOrder {
+            let words = groups[name]?.arrangedSubviews.compactMap { ($0 as? NSButton)?.title ?? ($0 as? NSTextField)?.stringValue }.joined(separator: " ") ?? ""
+            searchIndex[name] = name + " " + words
+        }
+    }
     private func filter() {
         var matches = [String]()
         let query = search.stringValue.trimmingCharacters(in: .whitespaces)
         for name in pageOrder {
-            let words = groups[name]?.arrangedSubviews.compactMap { ($0 as? NSButton)?.title ?? ($0 as? NSTextField)?.stringValue }.joined(separator: " ") ?? ""
-            let found = query.isEmpty || (name + " " + words).localizedCaseInsensitiveContains(query)
+            let found = query.isEmpty || (searchIndex[name]?.localizedCaseInsensitiveContains(query) == true)
             nav[name]?.isHidden = !found
             if found { matches.append(name) }
         }

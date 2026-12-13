@@ -17,13 +17,15 @@ public struct PlannedMove: Sendable {
     private struct Identity: Equatable, Sendable {
         let device: dev_t
         let inode: ino_t
-        let birth: Int
+        let birthSec: Int
+        let birthNsec: Int
         init(_ url: URL) throws {
             var info = stat()
             guard url.isFileURL, !url.path.contains("\0"), !url.absoluteString.contains("%00"),
                   lstat(url.path, &info) == 0 else { throw ToolError("Item unavailable: \(url.path)") }
             device = info.st_dev; inode = info.st_ino
-            birth = info.st_birthtimespec.tv_nsec
+            birthSec = info.st_birthtimespec.tv_sec
+            birthNsec = info.st_birthtimespec.tv_nsec
         }
     }
     public init(_ from: URL, _ to: URL) throws {
@@ -85,23 +87,124 @@ public enum FolderScan {
             }
         }
         var groups = [[URL]]()
+        var prefixBuf = [UInt8](repeating: 0, count: 4096)
         for size in sizes.keys.sorted(by: >) {
             let urls = sizes[size]!
             guard urls.count > 1 else { continue }
-            let result = try FileOperations.identicalGroups(in: urls, checkCancellation: cancel)
-            groups += result.groups.filter { $0.count > 1 }
-            failures += result.failures
+            let candidates: [[URL]]
+            if size > 8192 {
+                // Fast 4 KiB head-prefix filter avoids full-file hashing of
+                // same-size non-duplicates. Uses exact-read loop + fstat validation.
+                var byPrefix: [Data: [URL]] = [:]
+                for url in urls {
+                    try cancel()
+                    let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+                    guard fd >= 0 else {
+                        failures.append(.init(url: url, message: "Open file: \(String(cString: strerror(errno)))"))
+                        continue
+                    }
+                    var info = stat()
+                    guard fstat(fd, &info) == 0,
+                          info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+                          info.st_size == off_t(size) else {
+                        close(fd)
+                        failures.append(.init(url: url, message: "File changed or is not a regular file."))
+                        continue
+                    }
+                    var received = 0
+                    var readErr: Int32 = 0
+                    prefixBuf.withUnsafeMutableBytes { buf in
+                        let base = buf.baseAddress!
+                        while received < buf.count {
+                            let n = Darwin.read(fd, base.advanced(by: received), buf.count - received)
+                            if n > 0 { received += n }
+                            else if n == 0 { break }
+                            else if errno == EINTR { continue }
+                            else { readErr = errno; break }
+                        }
+                    }
+                    close(fd)
+                    guard readErr == 0, received == prefixBuf.count else {
+                        let msg = readErr != 0 ? "Read file: \(String(cString: strerror(readErr)))" : "File changed while reading."
+                        failures.append(.init(url: url, message: msg))
+                        continue
+                    }
+                    let key = Data(prefixBuf)
+                    byPrefix[key, default: []].append(url)
+                }
+                candidates = byPrefix.values.filter { $0.count > 1 }
+            } else {
+                candidates = [urls]
+            }
+            for bucket in candidates {
+                let result = try FileOperations.identicalGroups(in: bucket, checkCancellation: cancel)
+                groups += result.groups.filter { $0.count > 1 }
+                failures += result.failures
+            }
         }
         return ComparisonOutcome(groups: groups, failures: failures)
     }
 }
 
 public enum ImageExport {
+    private static let formats: [String: UTType] = ["png": .png, "jpg": .jpeg, "heic": .heic]
+    private static let maxInputBytes = 256 * 1024 * 1024
+
     public static func convert(_ source: URL, to output: URL, pixels: Int, quality: Double) throws {
-        let formats: [String: UTType] = ["png": .png, "jpg": .jpeg, "heic": .heic]
+        guard source.isFileURL, output.isFileURL,
+              !source.path.contains("\0"), !source.absoluteString.contains("%00"),
+              !output.path.contains("\0"), !output.absoluteString.contains("%00") else {
+            throw ToolError("Invalid file path.")
+        }
         guard let type = formats[output.pathExtension.lowercased()],
-              (1...8192).contains(pixels), (0...1).contains(quality),
-              let input = CGImageSourceCreateWithURL(source as CFURL, nil),
+              (1...8192).contains(pixels), (0...1).contains(quality) else {
+            throw ToolError("Unsupported image or export settings.")
+        }
+        // Fail fast if destination already exists before doing decode/encode work.
+        var existing = stat()
+        if lstat(output.path, &existing) == 0 {
+            throw ToolError("Destination already exists: \(output.lastPathComponent)")
+        }
+        guard errno == ENOENT else {
+            throw ToolError("Destination unavailable: \(String(cString: strerror(errno)))")
+        }
+
+        // Read bounded bytes directly from the validated O_NOFOLLOW descriptor
+        // so ImageIO never reopens the pathname (eliminates TOCTOU symlink race).
+        let inFD = open(source.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard inFD >= 0 else { throw ToolError("Could not open source image: \(String(cString: strerror(errno)))") }
+        let inputData: Data
+        do {
+            defer { close(inFD) }
+            var inInfo = stat()
+            guard fstat(inFD, &inInfo) == 0,
+                  inInfo.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+                  inInfo.st_size > 0, inInfo.st_size <= off_t(maxInputBytes) else {
+                throw ToolError("Unsupported image or export settings.")
+            }
+            var data = Data()
+            data.reserveCapacity(Int(inInfo.st_size))
+            let chunk = UnsafeMutableRawPointer.allocate(byteCount: 64 * 1024, alignment: 16)
+            defer { chunk.deallocate() }
+            while true {
+                let n = Darwin.read(inFD, chunk, 64 * 1024)
+                if n > 0 {
+                    guard data.count + n <= maxInputBytes else {
+                        throw ToolError("Source image exceeds the 256 MB limit.")
+                    }
+                    data.append(chunk.assumingMemoryBound(to: UInt8.self), count: n)
+                } else if n == 0 {
+                    break
+                } else if errno == EINTR {
+                    continue
+                } else {
+                    throw ToolError("Could not read source image: \(String(cString: strerror(errno)))")
+                }
+            }
+            inputData = data
+        }
+
+        guard let input = CGImageSourceCreateWithData(inputData as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(input, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
@@ -111,7 +214,37 @@ public enum ImageExport {
         else { throw ToolError("Unsupported image or export settings.") }
         CGImageDestinationAddImage(encoder, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(encoder) else { throw ToolError("Could not encode this format.") }
-        try (buffer as Data).write(to: output, options: .withoutOverwriting)
+        let data = buffer as Data
+
+        // Write to a uniquely named private temp file on the destination volume,
+        // close exactly once, then atomically publish via RENAME_EXCL so cleanup
+        // can never unlink a concurrent replacement at output.path.
+        let tempURL = output.deletingLastPathComponent().appendingPathComponent(".Thimlet-export-\(UUID().uuidString)")
+        let outFD = open(tempURL.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
+        guard outFD >= 0 else { throw ToolError("Destination unavailable: \(String(cString: strerror(errno)))") }
+        var fdClosed = false
+        var published = false
+        defer {
+            if !fdClosed { _ = close(outFD) }
+            if !published { _ = unlink(tempURL.path) }
+        }
+        try data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            var written = 0
+            while written < raw.count {
+                let n = Darwin.write(outFD, base.advanced(by: written), raw.count - written)
+                if n > 0 { written += n }
+                else if n < 0 && errno == EINTR { continue }
+                else { throw ToolError("Write failed: \(String(cString: strerror(errno)))") }
+            }
+        }
+        _ = fchmod(outFD, mode_t(0o644))
+        fdClosed = true
+        guard close(outFD) == 0 else { throw ToolError("Close failed: \(String(cString: strerror(errno)))") }
+        guard renamex_np(tempURL.path, output.path, UInt32(RENAME_EXCL)) == 0 else {
+            throw ToolError("Destination unavailable: \(String(cString: strerror(errno)))")
+        }
+        published = true
     }
 }
 
@@ -132,15 +265,28 @@ public enum Snap: String, CaseIterable, Sendable {
         }
     }
     public func frame(in area: CGRect) -> CGRect {
-        if self == .restore { return area }
-        let thirds = [.firstThird, .middleThird, .lastThird] as [Snap]
-        let column = thirds.firstIndex(of: self) ?? ([.right, .topRight, .bottomRight].contains(self) ? 1 : 0)
-        let width = area.width / (thirds.contains(self) ? 3 : 2)
-        let height = [.topLeft, .topRight, .bottomLeft, .bottomRight].contains(self) ? area.height / 2 : area.height
-        let x = area.minX + (CGFloat(column) * width).rounded()
-        let right = area.minX + (CGFloat(column + 1) * width).rounded()
-        let y = [.bottomLeft, .bottomRight].contains(self) ? area.midY.rounded() : area.minY
-        return CGRect(x: x, y: y, width: right - x, height: y == area.minY ? height.rounded() : area.maxY - y)
+        let column: CGFloat
+        let columns: CGFloat
+        let isHalfHeight: Bool
+        let isBottom: Bool
+        switch self {
+        case .restore: return area
+        case .left: column = 0; columns = 2; isHalfHeight = false; isBottom = false
+        case .right: column = 1; columns = 2; isHalfHeight = false; isBottom = false
+        case .firstThird: column = 0; columns = 3; isHalfHeight = false; isBottom = false
+        case .middleThird: column = 1; columns = 3; isHalfHeight = false; isBottom = false
+        case .lastThird: column = 2; columns = 3; isHalfHeight = false; isBottom = false
+        case .topLeft: column = 0; columns = 2; isHalfHeight = true; isBottom = false
+        case .topRight: column = 1; columns = 2; isHalfHeight = true; isBottom = false
+        case .bottomLeft: column = 0; columns = 2; isHalfHeight = true; isBottom = true
+        case .bottomRight: column = 1; columns = 2; isHalfHeight = true; isBottom = true
+        }
+        let width = area.width / columns
+        let height = isHalfHeight ? area.height / 2 : area.height
+        let x = area.minX + (column * width).rounded()
+        let right = area.minX + ((column + 1) * width).rounded()
+        let y = isBottom ? area.midY.rounded() : area.minY
+        return CGRect(x: x, y: y, width: right - x, height: isBottom ? area.maxY - y : height.rounded())
     }
 }
 

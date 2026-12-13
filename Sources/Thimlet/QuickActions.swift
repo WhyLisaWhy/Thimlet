@@ -6,6 +6,14 @@ struct QuickAction {
     let id: String
     let title: String
     let category: String
+    let searchText: String
+
+    init(id: String, title: String, category: String) {
+        self.id = id
+        self.title = title
+        self.category = category
+        self.searchText = "\(title) \(category)"
+    }
 
     static let all: [QuickAction] = {
         var items = [
@@ -26,12 +34,15 @@ struct QuickAction {
         return items
     }()
     static func filtered(_ search: String, favorites: [String]) -> [QuickAction] {
-        let words = search.split(whereSeparator: \.isWhitespace)
-        return all.filter { item in
-            words.allSatisfy { (item.title + " " + item.category).localizedCaseInsensitiveContains(String($0)) }
-        }.sorted { a, b in
-            let x = favorites.firstIndex(of: a.id) ?? Int.max
-            let y = favorites.firstIndex(of: b.id) ?? Int.max
+        let words = search.split(whereSeparator: \.isWhitespace).map(String.init)
+        var ranks = [String: Int](minimumCapacity: favorites.count)
+        for (idx, id) in favorites.enumerated() where ranks[id] == nil { ranks[id] = idx }
+        let matched = words.isEmpty ? all : all.filter { item in
+            words.allSatisfy { item.searchText.localizedCaseInsensitiveContains($0) }
+        }
+        return matched.sorted { a, b in
+            let x = ranks[a.id] ?? Int.max
+            let y = ranks[b.id] ?? Int.max
             return x == y ? a.title.localizedStandardCompare(b.title) == .orderedAscending : x < y
         }
     }
@@ -163,11 +174,22 @@ final class PanelStack: NSStackView {
     func numberOfRows(in tableView: NSTableView) -> Int { actions.count }
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let item = actions[row]
-        let title = NSTextField(labelWithString: (app.favorites.contains(item.id) ? "★  " : "") + item.title)
-        let detail = NSTextField(labelWithString: app.hotKeys.bindings[item.id] ?? item.category)
+        let titleText = (app.favorites.contains(item.id) ? "★  " : "") + item.title
+        let detailText = app.hotKeys.bindings[item.id] ?? item.category
+        let cellID = NSUserInterfaceItemIdentifier("quickActionRow")
+        if let rowView = tableView.makeView(withIdentifier: cellID, owner: self) as? NSStackView,
+           let title = rowView.arrangedSubviews.first as? NSTextField,
+           let detail = rowView.arrangedSubviews.last as? NSTextField {
+            title.stringValue = titleText
+            detail.stringValue = detailText
+            return rowView
+        }
+        let title = NSTextField(labelWithString: titleText)
+        let detail = NSTextField(labelWithString: detailText)
         detail.textColor = .secondaryLabelColor
         let rowView = NSStackView(views: [title, NSView(), detail])
         rowView.edgeInsets = .init(top: 0, left: 10, bottom: 0, right: 16)
+        rowView.identifier = cellID
         return rowView
     }
     @objc private func togglePin() {

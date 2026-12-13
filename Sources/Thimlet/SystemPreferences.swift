@@ -49,14 +49,17 @@ final class SystemPreferences {
         ? UserDefaults.standard : UserDefaults(suiteName: "local.allen.PersonalBoost")
     private let ownershipKey = "systemPreferenceOwnership.v1"
     private let messagesShareID = "com.apple.share.Messages.window"
+    private var cachedMessagesElection: (value: PlugInKitElection, at: TimeInterval)?
     private(set) var lastRestoreReport = "No restoration has been requested."
+
+    func invalidateCache() { cachedMessagesElection = nil }
 
     var states: [SystemTweakState] { SystemTweak.allCases.map(currentState(for:)) }
 
     func currentState(for tweak: SystemTweak) -> SystemTweakState {
         if tweak == .hideMessages {
             do {
-                let election = try messagesElection()
+                let election = try messagesElection(allowCache: true)
                 return SystemTweakState(tweak: tweak, isEnabled: election == .ignore, isAvailable: true, unavailableReason: nil,
                     detail: "Messages Share extension election: \(election.rawValue). Uses Apple’s pluginkit for this exact extension only; AirDrop and Mail are unchanged. Disabling returns Messages to its system default election.")
             } catch {
@@ -193,12 +196,19 @@ final class SystemPreferences {
         try writeMessagesElection(desired)
     }
 
-    private func messagesElection() throws -> PlugInKitElection {
+    private func messagesElection(allowCache: Bool = false) throws -> PlugInKitElection {
+        let now = ProcessInfo.processInfo.systemUptime
+        if allowCache, let cached = cachedMessagesElection, now - cached.at < 10.0 {
+            return cached.value
+        }
         let listing = try runPlugInKit(["-m", "-i", messagesShareID])
-        return try PlugInKitElection.parseListing(listing, identifier: messagesShareID)
+        let parsed = try PlugInKitElection.parseListing(listing, identifier: messagesShareID)
+        cachedMessagesElection = (parsed, now)
+        return parsed
     }
 
     private func writeMessagesElection(_ election: PlugInKitElection) throws {
+        cachedMessagesElection = nil
         _ = try runPlugInKit(["-e", election.rawValue, "-i", messagesShareID])
         guard try messagesElection() == election else {
             throw SystemPreferenceError.operationFailed("macOS did not confirm the Messages Share election. Recovery information was retained.")
